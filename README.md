@@ -28,12 +28,12 @@ name = {'C1': r'C$_\mathbf{1}$', 'C2': r'C$_\mathbf{2}$'}
 colors = rl.color_dict(j)     # one fixed color per product
 
 for p in j:
-    ax.plot(U, j[p], 'o-', color=colors[p])
-    rl.label(ax, name[p], (U[1], j[p][1]), color=colors[p])
+    ax.plot(U, j[p], 'o-', color=colors[p], label=name[p])
 
 ax.set(xlim=(-1.7, -0.3), ylim=(-0.015, 0.23),
        xticks=U, yticks=[0, 0.1, 0.2],
        xlabel=r'$U$ (V vs. SHE)', ylabel=r'$j$ (mA/cm$^2$)')
+rl.label_lines(ax)            # names next to the lines, no legend
 rl.save(fig, 'quickstart')    # quickstart.pdf and quickstart.png
 ```
 
@@ -47,6 +47,36 @@ import matplotlib.pyplot as plt
 plt.style.use('ringelab_style.ringelab')
 ```
 
+## Labels next to the lines
+
+Give every line its name with `label=`, as for a legend, and call
+`rl.label_lines(ax)`. The names are written next to the lines in the line
+colors. They keep clear of the other lines, of the points, of the frame and
+of each other, and they are placed again when the limits, the size or the
+layout of the figure change.
+
+<img src="examples/label_lines.png" width="900" alt="The five ways to place the labels">
+
+| `where=` | |
+|---|---|
+| `'curve'` | next to the line; the text follows its bends (the default) |
+| `'along'` | next to the line and parallel to it, as one straight text |
+| `'beside'` | next to the line, horizontal |
+| `'end'` | at the right end of the line; colliding labels are moved apart |
+| `'legend'` | a legend without a box, text in the line colors |
+
+Good to know:
+
+- Where a line is too steep for readable text the label is set horizontally.
+  A line with no room next to it gets its label at the end.
+- `side='above'` or `side='below'` fixes the side of the line.
+- A curved label is one text object per letter in the PDF. If you want to
+  edit the labels in Inkscape, `'along'`, `'beside'` and `'end'` give one
+  text object per label.
+- `rl.label(ax, text, xy, color)` still places a single label by hand.
+
+The figure above is made by [examples/label_lines.py](examples/label_lines.py).
+
 ## What is in it
 
 | | |
@@ -54,7 +84,8 @@ plt.style.use('ringelab_style.ringelab')
 | `rl.use()` | switches the style on |
 | `rl.figure(nrows, ncols)` | a figure with panels of 5.6 x 4.5 in; the layout is fitted to the labels |
 | `rl.color_dict(names)` | one fixed color per name, in the order of the palette |
-| `rl.label(ax, text, xy, color)` | a bold label next to a curve, instead of a legend |
+| `rl.label_lines(ax)` | the names of all lines next to the lines, placed automatically |
+| `rl.label(ax, text, xy, color)` | one bold label next to a curve, placed by hand |
 | `rl.panel_label(ax, 'a')` | the bold panel letter above the top left corner |
 | `rl.save(fig, name)` | writes `name.pdf` and `name.png` (300 dpi) |
 | `rl.shade(family, step)` | a darker or lighter step of a color, e.g. `rl.shade('teal', 'pale')` |
@@ -79,7 +110,8 @@ plt.style.use('ringelab_style.ringelab')
 - **One color, one meaning.** A product, system or setting keeps its color in
   every figure of a manuscript. Make one `color_dict` per project.
 - **One font size.** 20 pt for a panel of 5.6 x 4.5 in, also for tick labels.
-- **Labels at the curves.** Use `rl.label` and avoid legends where you can.
+- **Labels at the curves.** Use `rl.label_lines` and avoid legends where you
+  can.
 - **Quantities italic, units upright.** `r'$U$ (V vs. SHE)'`, not `'U (V)'`
   in one face.
 - **Few ticks.** Three or four per axis are enough.

@@ -8,8 +8,8 @@ one font size, bold lines, large points with a white ring and a grey frame.
     rl.use()                                  # switch the style on
     fig, ax = rl.figure()                     # compact figure, nothing cut off
     colors = rl.color_dict(['C1', 'C2'])      # one fixed color per product
-    ax.plot(U, j1, 'o-', color=colors['C1'])
-    rl.label(ax, 'C$_1$', (U[1], j1[1]), color=colors['C1'])
+    ax.plot(U, j1, 'o-', color=colors['C1'], label='C$_1$')
+    rl.label_lines(ax)                        # names next to the lines
     rl.save(fig, 'fig1')                      # fig1.pdf and fig1.png
 
 The style alone also works without the helpers:
@@ -21,10 +21,13 @@ from pathlib import Path as _Path
 
 import matplotlib.pyplot as _plt
 
-__version__ = '0.1.0'
+from ._labels import LineLabels, label_lines
+
+__version__ = '0.2.0'
 
 __all__ = [
-    'use', 'figure', 'color_dict', 'label', 'panel_label', 'save', 'shade',
+    'use', 'figure', 'color_dict', 'label', 'label_lines', 'LineLabels',
+    'panel_label', 'save', 'shade',
     'STYLE', 'PALETTE', 'SHADES', 'PANEL_SIZE',
     'COPPER', 'TEAL', 'PLUM', 'BLUE', 'AMBER', 'GREY', 'INK', 'LINE', 'PANEL',
 ]
@@ -122,8 +125,9 @@ def figure(nrows=1, ncols=1, panel=PANEL_SIZE, **kwargs):
 
 def label(ax, text, xy, color=None, offset=(8, 14), ha='left', va='bottom',
           **kwargs):
-    """Write a bold label next to a curve instead of using a legend.
+    """Write one bold label next to a curve, at a place you choose.
 
+    ``label_lines`` does this for all lines at once and finds the places.
     ``xy`` is a point of the curve in data coordinates; ``offset`` moves the
     label away from it, in points. Use the color of the curve.
     """

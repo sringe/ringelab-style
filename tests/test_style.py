@@ -45,3 +45,110 @@ def test_figure_label_and_save(tmp_path):
     assert [f.name for f in files] == ['fig1.pdf', 'fig1.png']
     assert all(f.stat().st_size > 0 for f in files)
     plt.close(fig)
+
+
+
+def _three_curves():
+    import numpy as np
+    rl.use()
+    fig, ax = rl.figure()
+    U = np.linspace(-1.6, -0.4, 80)
+    ax.plot(U, 0.02 + 0.2 / (1 + np.exp(9 * (U + 1.25))), label='hydrogen')
+    ax.plot(U, 0.19 * np.exp(-((U + 0.95) / 0.33) ** 2),
+            label=r'C$_\mathbf{2}$ products')
+    ax.plot(U, 0.12 / (1 + np.exp(-8 * (U + 0.75))), label='CO')
+    ax.plot(U, 0 * U, color=rl.LINE)             # no label: stays unlabelled
+    ax.set(xlim=(-1.6, -0.4), ylim=(0, 0.26))
+    return fig, ax
+
+
+def _clear_of_lines(fig, ax, texts):
+    """True if no text box contains a piece of a line or leaves the frame."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    frame = ax.get_window_extent(renderer)
+    for text in texts:
+        box = text.get_window_extent(renderer)
+        if not (frame.x0 < box.x0 and box.x1 < frame.x1
+                and frame.y0 < box.y0 and box.y1 < frame.y1):
+            return False
+        for line in ax.get_lines():
+            x, y = ax.transData.transform(line.get_xydata()).T
+            if ((x > box.x0) & (x < box.x1) & (y > box.y0) & (y < box.y1)).any():
+                return False
+    return True
+
+
+def test_label_lines_follows_the_curves_by_default():
+    fig, ax = _three_curves()
+    labels = rl.label_lines(ax)
+    letters = [t.get_text() for t in labels.texts]
+    assert ''.join(letters).count('hydrogen') == 1     # one text per letter
+    turns = [t.get_rotation() for t in labels.texts[:8]]
+    assert max(turns) - min(turns) > 5                 # the text bends
+    assert all(t.get_fontweight() == 'bold' for t in labels.texts)
+    assert labels.texts[0].get_color() == ax.get_lines()[0].get_color()
+    assert _clear_of_lines(fig, ax, labels.texts)
+    plt.close(fig)
+
+
+@pytest.mark.parametrize('where', ['along', 'beside', 'end'])
+def test_label_lines_writes_one_text_per_line(where):
+    fig, ax = _three_curves()
+    labels = rl.label_lines(ax, where)
+    assert sorted(t.get_text() for t in labels.texts) == sorted(
+        ['hydrogen', r'C$_\mathbf{2}$ products', 'CO'])
+    if where == 'beside':                        # boxes of level text are tight
+        assert all(t.get_rotation() == 0 for t in labels.texts)
+        assert _clear_of_lines(fig, ax, labels.texts)
+    if where == 'along':
+        assert any(t.get_rotation() != 0 for t in labels.texts)
+    plt.close(fig)
+
+
+def test_label_lines_follow_later_changes():
+    fig, ax = _three_curves()
+    labels = rl.label_lines(ax, 'beside')
+    before = [tuple(t.xy) for t in labels.texts]
+    ax.set_xlim(-1.6, 0.4)                       # the curves move to the left
+    fig.canvas.draw()
+    assert [tuple(t.xy) for t in labels.texts] != before
+    assert _clear_of_lines(fig, ax, labels.texts)
+    labels.remove()
+    assert labels not in ax.get_children()
+    plt.close(fig)
+
+
+def test_label_lines_on_noisy_and_steep_data():
+    import numpy as np
+    rl.use()
+    rng = np.random.default_rng(1)
+    fig, ax = rl.figure()
+    t = np.linspace(0, 10, 400)
+    ax.plot(t, 1 - np.exp(-t / 2) + 0.03 * rng.standard_normal(400),
+            lw=2, label='measured')
+    ax.plot([0.2, 0.4], [0, 1.1], label='steep')
+    ax.set(xlim=(0, 10), ylim=(0, 1.2))
+    labels = rl.label_lines(ax)
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    word = [t for t in labels.texts if len(t.get_text()) == 1]
+    assert ''.join(t.get_text() for t in word) == 'measured'
+    left = [t.get_window_extent(renderer).x0 for t in word]
+    assert left == sorted(left)                  # letters stay in order
+    turns = [(t.get_rotation() + 180) % 360 - 180 for t in word]
+    assert max(turns) - min(turns) < 40          # and do not tumble
+    steep = [t for t in labels.texts if t.get_text() == 'steep']
+    assert len(steep) == 1 and steep[0].get_rotation() == 0
+    plt.close(fig)
+
+
+def test_label_lines_legend_and_wrong_place():
+    fig, ax = _three_curves()
+    legend = rl.label_lines(ax, 'legend')
+    assert [t.get_text() for t in legend.get_texts()][0] == 'hydrogen'
+    with pytest.raises(ValueError):
+        rl.label_lines(ax, 'somewhere')
+    with pytest.raises(ValueError):
+        rl.label_lines(ax, side='left')
+    plt.close(fig)
