@@ -1,0 +1,52 @@
+# RingeLab matplotlib style
+# Palette, fonts and the bold look of the lab figures. Load with
+#     plt.style.use('ringelab.mplstyle')
+# or, with the ringelab_style module installed,
+#     import ringelab_style as rl; rl.use()
+
+# colour cycle: copper, teal, plum, blue, amber, grey
+axes.prop_cycle: cycler('color', ['b97e62', '5fa99d', '7d5f7e', '3d5fa8', 'c58a00', '5e5e5e'])
+
+# compact figure, one font size, margins that fit its tick labels
+figure.figsize: 5.6, 4.5
+font.size: 20
+figure.subplot.left: 0.17
+figure.subplot.bottom: 0.14
+figure.constrained_layout.w_pad: 0.1
+figure.constrained_layout.h_pad: 0.1
+
+# sans-serif text; maths in the matching STIX sans, which ships with
+# matplotlib and sets sub- and superscripts at the right height
+font.family: sans-serif
+font.sans-serif: Arial, Helvetica, Liberation Sans, Nimbus Sans, DejaVu Sans
+mathtext.fontset: stixsans
+
+# bold lines with round ends, large points with a white ring
+lines.linewidth: 4
+lines.markersize: 15
+lines.markeredgecolor: white
+lines.markeredgewidth: 2.6
+lines.solid_capstyle: round
+lines.solid_joinstyle: round
+
+# grey frame and ticks, dark grey text instead of pure black
+axes.linewidth: 2.2
+axes.edgecolor: 5e5e5e
+axes.labelcolor: 393939
+axes.labelpad: 9
+text.color: 393939
+xtick.color: 5e5e5e
+ytick.color: 5e5e5e
+xtick.labelcolor: 393939
+ytick.labelcolor: 393939
+xtick.major.width: 2.2
+ytick.major.width: 2.2
+xtick.major.size: 7
+ytick.major.size: 7
+xtick.major.pad: 7
+ytick.major.pad: 7
+legend.frameon: False
+
+# keep text as text, so that the PDF stays editable in Inkscape
+pdf.fonttype: 42
+svg.fonttype: none
