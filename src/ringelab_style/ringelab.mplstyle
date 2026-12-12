@@ -8,10 +8,14 @@
 axes.prop_cycle: cycler('color', ['b97e62', '5fa99d', '7d5f7e', '3d5fa8', 'c58a00', '5e5e5e'])
 
 # compact figure, one font size, margins that fit its tick labels
-figure.figsize: 5.6, 4.5
+figure.figsize: 4.8, 3.8
 font.size: 20
-figure.subplot.left: 0.17
-figure.subplot.bottom: 0.14
+axes.titlesize: medium
+axes.titlepad: 10
+figure.subplot.left: 0.2
+figure.subplot.bottom: 0.17
+figure.subplot.right: 0.95
+figure.subplot.top: 0.93
 figure.constrained_layout.w_pad: 0.1
 figure.constrained_layout.h_pad: 0.1
 
@@ -29,7 +33,10 @@ lines.markeredgewidth: 2.6
 lines.solid_capstyle: round
 lines.solid_joinstyle: round
 
-# grey frame and ticks, dark grey text instead of pure black
+# only the left and the bottom axis, thick and grey; dark grey text
+# instead of pure black
+axes.spines.top: False
+axes.spines.right: False
 axes.linewidth: 2.2
 axes.edgecolor: 5e5e5e
 axes.labelcolor: 393939
@@ -46,6 +53,10 @@ ytick.major.size: 7
 xtick.major.pad: 7
 ytick.major.pad: 7
 legend.frameon: False
+
+# error bars with short caps; solid contour lines also below zero
+errorbar.capsize: 5
+contour.negative_linestyle: solid
 
 # keep text as text, so that the PDF stays editable in Inkscape
 pdf.fonttype: 42

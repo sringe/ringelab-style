@@ -4,7 +4,8 @@ import re
 import numpy as np
 from matplotlib import rcParams
 from matplotlib.artist import Artist
-from matplotlib.collections import PathCollection
+from matplotlib.collections import LineCollection, PathCollection
+from matplotlib.container import ErrorbarContainer
 from matplotlib.font_manager import FontProperties
 from matplotlib.text import Annotation, Text
 from matplotlib.transforms import Bbox, IdentityTransform
@@ -49,6 +50,7 @@ def label_lines(ax, where='curve', lines=None, side='auto', **kwargs):
     if side not in ('auto', 'above', 'below'):
         raise ValueError("side must be 'auto', 'above' or 'below'")
     if lines is None:
+        _name_errorbars(ax)
         lines = [ln for ln in ax.get_lines()
                  if ln.get_visible() and not ln.get_label().startswith('_')]
     kwargs.setdefault('fontweight', 'bold')
@@ -61,6 +63,21 @@ def label_lines(ax, where='curve', lines=None, side='auto', **kwargs):
     labels.set_clip_on(False)
     figure.draw_without_rendering()          # place the labels right away
     return labels
+
+
+def _name_errorbars(ax):
+    """Give the line of ``ax.errorbar(..., label=...)`` the name of the set.
+
+    matplotlib keeps the name on the error bar container, not on the line.
+    """
+    for bars in ax.containers:
+        if not isinstance(bars, ErrorbarContainer):
+            continue
+        line, name = bars.lines[0], bars.get_label()
+        if (line is not None and not name.startswith('_')
+                and line.get_label().startswith('_')):
+            line.set_label(name)
+            bars.set_label('_' + name)      # keep a legend from listing it twice
 
 
 class LineLabels(Artist):
@@ -92,6 +109,8 @@ class LineLabels(Artist):
             if isinstance(dots, PathCollection):
                 state.append(hash(np.ma.filled(np.ma.asarray(
                     dots.get_offsets(), dtype=float), np.nan).tobytes()))
+            elif isinstance(dots, LineCollection):
+                state += [id(dots), len(dots.get_segments())]
         return state
 
     def _update(self, renderer):
@@ -345,6 +364,17 @@ class _Geometry:
                 points = self.points(line)
                 where.append(points)
                 reach.append(np.full(len(points), dot))
+        for bars in self.ax.collections:     # error bars and other line sets
+            if not (isinstance(bars, LineCollection) and bars.get_visible()):
+                continue
+            half = np.max(bars.get_linewidth(), initial=0.0) / 2 * self.px
+            for segment in bars.get_segments():
+                points = bars.get_transform().transform(segment)
+                points = points[np.isfinite(points).all(axis=1)]
+                if len(points) > 1 and np.ptp(points, axis=0).max() > 1e-9:
+                    xy = _Path(points, 1.5 * self.px, 0.3 * self.unit).xy
+                    where.append(xy)
+                    reach.append(np.full(len(xy), half))
         for dots in self.ax.collections:     # scatter plots
             if not (isinstance(dots, PathCollection) and dots.get_visible()):
                 continue
@@ -507,7 +537,11 @@ def _label_along(geometry, line, placed, side, where, kwargs):
     if not flat and (np.diff(path.xy[:, 0]) < 0).any():   # also runs left
         paths.append(path.reversed())
     if curved:                               # follow the line, not its noise
-        paths = [q.smoothed(2 * unit) for q in paths]
+        calm = [q.smoothed(2 * unit) for q in paths]
+        if calm[0].length < path.length / 1.15:
+            # noisy data: follow only the trend, over about the text length
+            calm = [q.smoothed(max(2 * unit, total)) for q in paths]
+        paths = calm
     for q in paths:
         for name in sides:
             if curved:
@@ -528,7 +562,7 @@ def _label_along(geometry, line, placed, side, where, kwargs):
                 s = np.interp(centre + along, ruler, q.s)
                 if curved:
                     i0, i1 = np.searchsorted(q.s, [s[0], s[-1]])
-                    if stretch[max(i0 - 1, 0):i1 + 1].min() < 0.55:
+                    if stretch[max(i0 - 1, 0):i1 + 1].min() < 0.7:
                         continue             # bend too tight: letters collide
                     tangent = q.direction(s)
                     normal = np.column_stack([-tangent[:, 1], tangent[:, 0]])

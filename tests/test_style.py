@@ -36,7 +36,7 @@ def test_shade():
 def test_figure_label_and_save(tmp_path):
     rl.use()
     fig, axes = rl.figure(1, 2)
-    assert tuple(fig.get_size_inches()) == (11.2, 4.5)
+    assert tuple(fig.get_size_inches()) == (9.6, 3.8)
     axes[0].plot([0, 1], [0, 1], 'o-')
     text = rl.label(axes[0], 'A', (0.5, 0.5), color=rl.COPPER)
     assert text.get_fontweight() == 'bold'
@@ -51,7 +51,7 @@ def test_figure_label_and_save(tmp_path):
 def _three_curves():
     import numpy as np
     rl.use()
-    fig, ax = rl.figure()
+    fig, ax = rl.figure(panel=(5.6, 4.5))    # room for all labels beside
     U = np.linspace(-1.6, -0.4, 80)
     ax.plot(U, 0.02 + 0.2 / (1 + np.exp(9 * (U + 1.25))), label='hydrogen')
     ax.plot(U, 0.19 * np.exp(-((U + 0.95) / 0.33) ** 2),
@@ -151,4 +151,53 @@ def test_label_lines_legend_and_wrong_place():
         rl.label_lines(ax, 'somewhere')
     with pytest.raises(ValueError):
         rl.label_lines(ax, side='left')
+    plt.close(fig)
+
+
+def test_two_axes_and_shared_y_drawn_once():
+    rl.use()
+    fig, axes = rl.figure(2, 3, sharey='row')
+    for ax in axes.ravel():
+        assert not ax.spines['top'].get_visible()
+        assert not ax.spines['right'].get_visible()
+        assert ax.spines['bottom'].get_visible()
+    assert axes[1, 0].spines['left'].get_visible()
+    assert not axes[1, 2].spines['left'].get_visible()
+    plt.close(fig)
+
+
+def test_colormaps():
+    import numpy as np
+    from ringelab_style._maps import _lightness
+    rl.use()
+    assert plt.rcParams['image.cmap'] == 'ringelab_teal'
+    for name in list(rl.SHADES) + ['copper_teal']:
+        assert rl.cmap(name).name == f'ringelab_{name}'
+        assert rl.cmap(name + '_r').name == f'ringelab_{name}_r'
+    light = [_lightness(rl.cmap('teal')(x)[:3]) for x in np.linspace(0, 1, 11)]
+    assert all(a > b for a, b in zip(light, light[1:]))   # pale to dark
+    middle = rl.cmap('copper_teal')(0.5)[:3]
+    assert np.allclose(middle, plt.matplotlib.colors.to_rgb(rl.PANEL), atol=0.01)
+    ends = [_lightness(rl.cmap('copper_teal')(x)[:3]) for x in (0, 1)]
+    assert abs(ends[0] - ends[1]) < 1.5                    # equally dark ends
+    with pytest.raises(ValueError):
+        rl.cmap('rainbow')
+
+
+def test_errorbar_names_and_other_helpers():
+    import numpy as np
+    rl.use()
+    fig, ax = rl.figure()
+    x = np.linspace(0, 1, 6)
+    ax.errorbar(x, x ** 2, 0.05, fmt='o-', label='first')
+    ax.errorbar(x, 1 - x, 0.05, fmt='o-', label='second')
+    labels = rl.label_lines(ax, 'beside')
+    assert sorted(t.get_text() for t in labels.texts) == ['first', 'second']
+    assert len(ax.get_legend_handles_labels()[0]) == 2     # not listed twice
+    mesh = ax.pcolormesh(np.random.default_rng(1).random((3, 3)))
+    bar = rl.colorbar(mesh, ax, 'value')
+    assert bar.ax.get_ylabel() == 'value'
+    line = rl.energy_levels(ax, [0, 0.5, -0.3], label='0 V')
+    assert line.get_color() is not None
+    assert rl.halo(ax.text(0, 0, 'A')).get_path_effects()
     plt.close(fig)

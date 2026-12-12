@@ -1,7 +1,8 @@
 """RingeLab figure style for matplotlib.
 
 One import gives every figure of the lab the same look: the lab palette,
-one font size, bold lines, large points with a white ring and a grey frame.
+one font size, bold lines, large points with a white ring and only the left
+and the bottom axis, in grey.
 
     import ringelab_style as rl
 
@@ -20,14 +21,18 @@ from importlib import resources as _resources
 from pathlib import Path as _Path
 
 import matplotlib.pyplot as _plt
+import numpy as _np
 
+from . import _maps
 from ._labels import LineLabels, label_lines
+from ._plots import colorbar, energy_levels, halo
 
-__version__ = '0.2.0'
+__version__ = '0.3.0'
 
 __all__ = [
     'use', 'figure', 'color_dict', 'label', 'label_lines', 'LineLabels',
-    'panel_label', 'save', 'shade',
+    'panel_label', 'save', 'shade', 'cmap', 'colorbar', 'energy_levels',
+    'halo',
     'STYLE', 'PALETTE', 'SHADES', 'PANEL_SIZE',
     'COPPER', 'TEAL', 'PLUM', 'BLUE', 'AMBER', 'GREY', 'INK', 'LINE', 'PANEL',
 ]
@@ -67,12 +72,33 @@ SHADES = {
 }
 
 #: size of one panel in inches
-PANEL_SIZE = (5.6, 4.5)
+PANEL_SIZE = (4.8, 3.8)
+
+_maps.register(SHADES, PANEL)
 
 
 def use():
     """Switch the lab style on for all figures that follow."""
     _plt.style.use(STYLE)
+    _plt.rcParams['image.cmap'] = 'ringelab_teal'
+
+
+def cmap(name='teal'):
+    """A colormap in the lab colors.
+
+    A color family ('teal', 'copper', 'plum', 'blue', 'amber', 'grey') gives
+    a sequential map from pale to dark, for how much there is of something.
+    'copper_teal' is the diverging map for values below and above a
+    reference: copper below, light grey at the reference, teal above. The
+    lightness changes evenly along every map. Add '_r' to reverse a map.
+    The maps are also registered by name, e.g. ``cmap='ringelab_teal'``.
+    """
+    try:
+        return _plt.colormaps[f'ringelab_{name}']
+    except KeyError:
+        raise ValueError(
+            f'unknown colormap {name!r}: use one of {", ".join(SHADES)} or '
+            'copper_teal, with _r to reverse it') from None
 
 
 def shade(family, step='base'):
@@ -116,11 +142,18 @@ def figure(nrows=1, ncols=1, panel=PANEL_SIZE, **kwargs):
 
     Returns ``fig, ax`` like ``plt.subplots``. The layout is fitted to the
     labels automatically, so nothing is cut off. Extra keyword arguments go
-    to ``plt.subplots``.
+    to ``plt.subplots``. With ``sharey=True`` or ``sharey='row'`` the shared
+    y axis is drawn once per row, at the left.
     """
     kwargs.setdefault('figsize', (ncols * panel[0], nrows * panel[1]))
     kwargs.setdefault('layout', 'constrained')
-    return _plt.subplots(nrows, ncols, **kwargs)
+    fig, axes = _plt.subplots(nrows, ncols, **kwargs)
+    if kwargs.get('sharey') in (True, 'all', 'row'):
+        for ax in _np.ravel(axes):
+            if ax.get_subplotspec().colspan.start > 0:
+                ax.spines['left'].set_visible(False)
+                ax.tick_params(axis='y', which='both', left=False)
+    return fig, axes
 
 
 def label(ax, text, xy, color=None, offset=(8, 14), ha='left', va='bottom',

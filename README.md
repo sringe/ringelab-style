@@ -2,7 +2,7 @@
 
 The matplotlib style of the RingeLab. One import gives every figure the same
 look: the lab palette, one font size, bold lines, large points with a white
-ring and a grey frame.
+ring and only the left and the bottom axis, in grey.
 
 <img src="examples/quickstart.png" width="420" alt="Example figure in the lab style">
 
@@ -82,13 +82,29 @@ The figure above is made by [examples/label_lines.py](examples/label_lines.py).
 | | |
 |---|---|
 | `rl.use()` | switches the style on |
-| `rl.figure(nrows, ncols)` | a figure with panels of 5.6 x 4.5 in; the layout is fitted to the labels |
+| `rl.figure(nrows, ncols)` | a figure with panels of 4.8 x 3.8 in; the layout is fitted to the labels; with `sharey=True` the y axis is drawn once per row |
 | `rl.color_dict(names)` | one fixed color per name, in the order of the palette |
 | `rl.label_lines(ax)` | the names of all lines next to the lines, placed automatically |
 | `rl.label(ax, text, xy, color)` | one bold label next to a curve, placed by hand |
 | `rl.panel_label(ax, 'a')` | the bold panel letter above the top left corner |
 | `rl.save(fig, name)` | writes `name.pdf` and `name.png` (300 dpi) |
 | `rl.shade(family, step)` | a darker or lighter step of a color, e.g. `rl.shade('teal', 'pale')` |
+| `rl.cmap(name)` | a colormap in the lab colors (see below) |
+| `rl.colorbar(mappable, ax, label)` | a slim color bar next to a panel |
+| `rl.energy_levels(ax, energies)` | a free energy diagram: levels joined by dotted lines |
+| `rl.halo(text)` | a white outline that keeps a text readable on a colored map |
+
+## Maps, bars and error bars
+
+- `rl.cmap('teal')` (or `'copper'`, `'plum'`, `'blue'`, `'amber'`, `'grey'`)
+  goes from pale to dark in one color, for how much there is of something.
+  It is the default for `imshow`, `contourf` and `pcolormesh`.
+- `rl.cmap('copper_teal')` is for a change: copper below the reference,
+  light grey at it, teal above. Use the same limit on both sides.
+- The lightness changes evenly along every map. `'_r'` reverses a map; the
+  maps are also registered as `'ringelab_teal'` and so on.
+- `ax.errorbar(x, y, yerr, fmt='o-', label=...)` works with
+  `rl.label_lines`: the name goes next to the line.
 
 ## Palette
 
@@ -109,7 +125,9 @@ The figure above is made by [examples/label_lines.py](examples/label_lines.py).
 
 - **One color, one meaning.** A product, system or setting keeps its color in
   every figure of a manuscript. Make one `color_dict` per project.
-- **One font size.** 20 pt for a panel of 5.6 x 4.5 in, also for tick labels.
+- **One font size.** 20 pt for a panel of 4.8 x 3.8 in, also for tick labels.
+- **Two axes.** Only the left and the bottom axis; panels that share an axis
+  draw it once.
 - **Labels at the curves.** Use `rl.label_lines` and avoid legends where you
   can.
 - **Quantities italic, units upright.** `r'$U$ (V vs. SHE)'`, not `'U (V)'`
