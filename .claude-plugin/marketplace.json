@@ -1,0 +1,21 @@
+{
+  "name": "ringelab",
+  "owner": {
+    "name": "RingeLab"
+  },
+  "metadata": {
+    "description": "The RingeLab style for figures, slides and manuscripts",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "ringelab",
+      "description": "House style of the RingeLab: plotting module, palette, beamer theme, slide template and the lab's rules for writing, figures and talks",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/ringelab"
+      ]
+    }
+  ]
+}

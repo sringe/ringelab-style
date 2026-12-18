@@ -47,6 +47,23 @@ import matplotlib.pyplot as plt
 plt.style.use('ringelab_style.ringelab')
 ```
 
+## A skill for Claude and other AI tools
+
+[skills/ringelab](skills/ringelab) is an Agent Skill: the lab's rules for
+writing, figures and talks, this module, the beamer theme, the slide
+template and the university emblem in one folder. With it installed, an AI
+assistant makes figures and slides in the lab style without long prompts.
+
+| Tool | Install |
+|---|---|
+| Claude Code | `/plugin marketplace add sringe/ringelab-style`, then `/plugin install ringelab@ringelab`; or copy `skills/ringelab` to `~/.claude/skills/` |
+| Claude app | upload [ringelab-skill.zip](ringelab-skill.zip) as a skill (code execution must be on) |
+| Codex, GitHub Copilot and other agents that read `SKILL.md` | copy `skills/ringelab` to `~/.agents/skills/` |
+
+The assistant uses the skill by itself when a task is about figures, slides
+or a manuscript. In Claude Code you can also call it by name: `/ringelab`,
+or `/ringelab:ringelab` when it came as a plugin.
+
 ## Labels next to the lines
 
 Give every line its name with `label=`, as for a legend, and call
