@@ -1,0 +1,16 @@
+ringelab/
+  SKILL.md         when and how, four rules
+  references/
+    figures.md     module, colors, plots
+    slides.md      theme, elements, slides
+    posters.md     poster theme, rules
+    writing.md     title, abstract, equations
+  assets/
+    beamerthemeringelab.sty
+    beamerthemeringelabposter.sty
+    ringelab_template.tex
+    ringelab_poster.tex
+    ringelab.mplstyle
+    logo/
+  scripts/
+    check_deck.py  compile, look at pages

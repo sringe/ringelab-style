@@ -1,0 +1,1492 @@
+% ---------------------------------------------------------------------------
+%  The ultimate RingeLab presentation and paper writing guide
+%  Compile with:  latexmk -pdf ringelab_presentation_guide.tex
+%  Figures:       cd figures && python make_figures.py
+% ---------------------------------------------------------------------------
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{ringelab}
+
+\usepackage[version=4]{mhchem}
+\graphicspath{{figures/}}
+\renewcommand\codefont{\fontsize{7.4}{9.6}\selectfont}
+
+\title{The ultimate RingeLab presentation and paper writing guide}
+\subtitle{How we write papers, make figures and give talks}
+\author{Stefan Ringe}
+\institute{RingeLab $\cdot$ Korea University}
+\date{}
+
+% --- drawing helpers used only in this deck --------------------------------
+\definecolor{kucrimson}{HTML}{DC143C}
+\definecolor{kugreen}{HTML}{008B3F}
+\definecolor{kublue}{HTML}{4F58FF}
+\definecolor{llmviolet}{HTML}{7C3AED}   % only for the generic-slide mock-up
+\definecolor{llmpink}{HTML}{EC4899}
+
+% small numbered marker inside running text: \seg{teal}{2}
+\newcommand\seg[2]{\tikz[baseline=(n.base)]\node[circle,fill=rl#1,text=white,
+  inner sep=0pt,minimum size=3.1mm,
+  font=\bfseries\fontsize{6}{6}\selectfont](n){#2};}
+
+% bullet line with a hanging indent, for text inside TikZ nodes
+\newcommand\dotitem[1]{{\hangindent=2.9mm\hangafter=1\noindent
+  \makebox[2.9mm][l]{\tikz[baseline=-0.55ex]\fill[accent] (0,0)
+    circle[radius=0.55mm];}#1\par\vspace{0.9mm}}}
+
+% full-width band under the three tracks:
+% \llmband{pill}{title}{text}{outcome pill, may be empty}
+\newcommand\llmband[4]{%
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \pgfmathsetmacro\bandW{\textwidth/1mm}
+    \fill[rlgreypale,rounded corners=2mm] (0,0) rectangle (\bandW,9.6);
+    \node[rl pill,fill=rlgrey,anchor=west] (p) at (2.6,4.8) {#1};
+    \node[anchor=base west,inner sep=0pt,text=rlgreytext,font=\bfseries]
+      (t) at ([xshift=2mm]p.base east) {#2};
+    \node[anchor=base west,inner sep=0pt,text=rlgrey,
+      font=\fontsize{9}{11}\selectfont] at ([xshift=3mm]t.base east) {#3};
+    \ifblank{#4}{}{\node[rl pill,fill=white,draw=rlgrey,line width=0.35mm,
+      text=rlgreytext,anchor=east] at (\bandW-2.6,4.8) {#4};}
+  \end{tikzpicture}}
+
+% the plot next to the code on the matplotlib step slides
+\newcommand\stepfig[1]{{\centering\includegraphics[width=44mm]{#1}\par}}
+
+% plot gallery: \plotfig[scale]{name} shows figures/examples/out/name.pdf;
+% one scale for all plots, so that their text has the same size
+\newcommand\plotfig[2][0.36]{{\centering
+  \includegraphics[scale=#1]{examples/out/#2.pdf}\par
+  \vspace{-0.4mm}\hfill{\fontsize{6}{7}\selectfont\color{rlgrey}synthetic data}\par}}
+% \plotslide{label}{title}{script}{figure}{rule}: the code on the left, the
+% figure and one rule on the right
+\newcommand\plotslide[5]{%
+  \begin{frame}[label=#1]{#2}
+    \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+    \renewcommand\codefont{\fontsize{6.9}{8.6}\selectfont}
+    \begin{columns}[c,onlytextwidth]
+      \begin{column}{0.57\textwidth}
+        \pyfile{figures/examples/code/#3.py}
+      \end{column}
+      \begin{column}{0.40\textwidth}
+        \plotfig{#4}
+        \begin{dobox}#5\end{dobox}
+      \end{column}
+    \end{columns}
+  \end{frame}}
+% \thumb{label}{figure}{name}: a linked thumbnail on the overview slide
+\newcommand\thumb[3]{\begin{minipage}[t]{28mm}\centering
+  \hyperlink{#1}{\includegraphics[width=27mm,height=13mm,keepaspectratio]%
+    {examples/out/#2.pdf}}\par\vspace{0.6mm}
+  \hyperlink{#1}{\fontsize{7.5}{9}\selectfont\color{rlink}#3}\end{minipage}}
+
+% colour swatch with its hex code: \swatch{x}{y}{colour}{HEX}{text colour}
+\newcommand\swatch[5]{%
+  \filldraw[fill=#3,draw=rlline,line width=0.15mm,rounded corners=1mm]
+    (#1,#2) rectangle ++(14.2,6.4);
+  \node[font=\ttfamily\fontsize{5.6}{6}\selectfont,text=#5]
+    at (#1+7.1,#2+3.2) {\##4};}
+
+\tikzset{
+  % schematic plot panel: \pic at (x,y) {miniplot={width}{height}{variant}};
+  pics/miniplot/.style n args={3}{code={
+    \filldraw[fill=white,draw=rlline,line width=0.25mm,rounded corners=0.5mm]
+      (0,0) rectangle (#1,#2);
+    \draw[rlgrey,line width=0.2mm]
+      (0.16*#1,0.86*#2) -- (0.16*#1,0.18*#2) -- (0.92*#1,0.18*#2);
+    \ifcase#3\relax
+      \draw[rlteal,line width=0.35mm] plot[smooth] coordinates
+        {(0.22*#1,0.78*#2) (0.50*#1,0.70*#2) (0.86*#1,0.47*#2)};
+      \draw[rlcopper,line width=0.35mm] plot[smooth] coordinates
+        {(0.22*#1,0.54*#2) (0.50*#1,0.29*#2) (0.86*#1,0.24*#2)};
+    \or
+      \foreach \bx/\bh/\bc in {0.24/0.30/rlcopper,0.41/0.52/rlteal,
+          0.58/0.40/rlplum,0.75/0.62/rlteal}
+        \fill[\bc] (\bx*#1,0.18*#2) rectangle ++(0.11*#1,\bh*#2);
+    \or
+      \draw[rlplum,line width=0.35mm] plot[smooth] coordinates
+        {(0.22*#1,0.26*#2) (0.40*#1,0.52*#2) (0.54*#1,0.76*#2)
+         (0.68*#1,0.52*#2) (0.86*#1,0.28*#2)};
+      \fill[rlplum] (0.54*#1,0.76*#2) circle[radius=0.45mm];
+    \or
+      \draw[rlblue,line width=0.35mm] plot[smooth] coordinates
+        {(0.22*#1,0.26*#2) (0.42*#1,0.30*#2) (0.54*#1,0.50*#2)
+         (0.66*#1,0.70*#2) (0.86*#1,0.74*#2)};
+    \fi}},
+  % the same panel with free colours and line width: an "unstyled" plot
+  pics/rawplot/.style n args={5}{code={
+    \filldraw[fill=white,draw=rlline,line width=0.25mm,rounded corners=0.5mm]
+      (0,0) rectangle (#1,#2);
+    \draw[black,line width=0.2mm]
+      (0.16*#1,0.86*#2) -- (0.16*#1,0.18*#2) -- (0.92*#1,0.18*#2);
+    \draw[#3,line width=#5] plot[smooth] coordinates
+      {(0.22*#1,0.78*#2) (0.50*#1,0.70*#2) (0.86*#1,0.47*#2)};
+    \draw[#4,line width=#5] plot[smooth] coordinates
+      {(0.22*#1,0.54*#2) (0.50*#1,0.29*#2) (0.86*#1,0.24*#2)};}},
+  panel tag/.style={anchor=north west,inner sep=0pt,
+    font=\bfseries\fontsize{7}{7}\selectfont,text=rlink},
+  file tag/.style={anchor=south east,inner sep=0pt,
+    font=\ttfamily\fontsize{5.5}{6}\selectfont,text=rlgrey},
+}
+
+\begin{document}
+
+\titleframe
+
+% ---------------------------------------------------------------------------
+%  Overview: three parts as three tracks, the fourth as a band across them
+% ---------------------------------------------------------------------------
+\begin{frame}[tracks={grey,grey,grey},t]
+  \vspace{1.2mm}
+  \renewcommand\iconlistcompactsep{2.9}
+  \begin{track}{grey}{Part 1}{Writing}
+    \begin{iconlist*}
+      \iconitem{\faIcon{heading}}{The title}{short, precise, one message}
+      \iconitem{\faIcon{align-left}}{The abstract}{a recipe in five steps}
+      \iconitem{\faIcon{square-root-alt}}{Equations}{italic or upright, numbered}
+      \iconitem{\faIcon{book}}{References}{use a reference manager}
+    \end{iconlist*}
+    \vspace{1.5mm}\kicker{Outcome}
+    \begin{takeaway}a paper that gets read\end{takeaway}
+  \end{track}\hfill
+  \begin{track}{grey}{Part 2}{Figures}
+    \begin{iconlist*}
+      \iconitem{\faIcon{th-large}}{Design}{few panels, one story}
+      \iconitem{\faIcon{palette}}{Colors}{one color, one meaning}
+      \iconitem{\faIcon{chart-line}}{matplotlib}{from empty axes to a figure}
+      \iconitem{\faIcon{object-group}}{Assembly}{export, Inkscape, alignment}
+    \end{iconlist*}
+    \vspace{1.5mm}\kicker{Outcome}
+    \begin{takeaway}self-explaining figures\end{takeaway}
+  \end{track}\hfill
+  \begin{track}{grey}{Part 3}{Talks}
+    \begin{iconlist*}
+      \iconitem{\faIcon{stopwatch}}{Delivery}{practice, keep the time}
+      \iconitem{\faIcon{desktop}}{Slides}{less is more, font size 20}
+      \iconitem{\faIcon{clone}}{Examples}{good and bad slides, a poster}
+      \iconitem{\faIcon{highlighter}}{Color in equations}{ties symbols to words}
+    \end{iconlist*}
+    \vspace{1.5mm}\kicker{Outcome}
+    \begin{takeaway}a talk people follow\end{takeaway}
+  \end{track}
+  \par\vspace{2.2mm}
+  \llmband{Part 4}{Claude \& LLMs}{a lab skill for figures, slides and posters}
+    {the message stays yours}
+\end{frame}
+
+% ===========================================================================
+\section[Writing]{Writing manuscripts}
+% ===========================================================================
+\sectionframe[\faIcon{pen-nib}]{The title and the abstract are what everyone
+  reads. Equations and references have to be right.}{}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The title: short, precise, one message}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{compress-alt}}{Short and precise}
+          {Leave out every word that is not needed.}
+        \iconitem{\faIcon{bullseye}}{One clear message}
+          {Summarize the main message of the paper. Capturing interest
+           alone is not enough.}
+        \iconitem{\faIcon{comment-slash}}{No field-specific vocabulary}
+          {Method names and abbreviations lose most readers.}
+        \iconitem{\faIcon{users}}{Understood by a general audience}
+          {A must for high-impact journals (Nature X, JACS, \dots).}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{panel}[icon=\faIcon{search}]{The test}
+        Show the title to someone outside the field. Can they tell you
+        the main result?
+      \end{panel}
+      \begin{takeaway}
+        Capture interest \emph{and} convey the message
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{From a bad title to a better one}
+  \framesubtitle{Example: a paper on cation effects}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{dontbox}[fontupper=\fontsize{9}{11.4}\selectfont]
+        \emph{Size-modified Poisson--Boltzmann and ab initio modeling of
+        electrochemical \ce{CO2} reduction shows that cation size and
+        surface charge have a decisive effect on the activity due to the
+        field stabilization of *COOH at the interface}
+      \end{dontbox}
+      \lead{The mistakes}
+      \begin{enumerate}\setlength\itemsep{2.5pt}
+        \item Too long, not concise, too many details
+        \item Several messages instead of one
+        \item Jargon: Poisson--Boltzmann, ab initio, *COOH
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{dobox}[fontupper=\fontsize{9}{11.4}\selectfont]
+        \emph{Cation size controls electrochemical \ce{CO2} reduction
+        (as revealed by multi-scale modeling)}
+      \end{dobox}
+      \begin{dobox}[fontupper=\fontsize{9}{11.4}\selectfont]
+        \emph{Larger cations speed up \ce{CO2} reduction: Insights from
+        multi-scale modeling}
+      \end{dobox}
+      \begin{panel}[icon=\faIcon{sliders-h},fontupper=\fontsize{9}{11.4}\selectfont]{Adjust to the journal}
+        These titles suit a high-impact journal. For a technical journal,
+        the title can be a little less aggressive.
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The abstract is the part everyone reads}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{sync-alt}}{Polish it in several rounds}
+          {It is the key part of your manuscript.}
+        \iconitem{\faIcon{glasses}}{Read it as an outsider}
+          {Imagine a person who does not know the field. Would it capture
+           their interest in your work?}
+        \iconitem{\faIcon{compress-alt}}{Concise is good}
+          {One sentence per step. Only method and results get more room.}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{panel}{The recipe}
+        \vspace{0.6mm}
+        \begin{iconlist*}
+          \iconcolor{copper}\numitem{General topic}
+            {ONE sentence that introduces the topic}
+          \iconcolor{teal}\numitem{Specific context}
+            {ONE sentence on the context of this particular work}
+          \iconcolor{plum}\numitem{Main result}
+            {ONE sentence, the one to highlight}
+          \iconcolor{grey}\numitem{Method and results}
+            {in detail}
+          \iconcolor{blue}\numitem{Outlook}
+            {ONE sentence}
+        \end{iconlist*}
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The recipe at work}
+  \slideref{Abstract of Ringe \emph{et al.}, Energy Environ.\ Sci.\
+    \textbf{12}, 3001 (2019)}
+  {\fontsize{8}{9.5}\selectfont\bfseries
+   \seg{copper}{1}\,{\color{rlcoppertext}General topic}\hfill
+   \seg{teal}{2}\,{\color{rltealtext}Specific context}\hfill
+   \seg{plum}{3}\,{\color{rlplumtext}Main result}\hfill
+   \seg{grey}{4}\,{\color{rlgrey}Method and results}\hfill
+   \seg{blue}{5}\,{\color{rlbluetext}Outlook}\par}
+  \vspace{-0.6mm}
+  \begin{dashedbox}[colback=white]
+    \fontsize{8.3}{11}\selectfont
+    {\color{rlcoppertext}\seg{copper}{1}~Solid--liquid interface engineering
+    has recently emerged as a promising technique to optimize the activity
+    and product selectivity of the electrochemical reduction of \ce{CO2}.}
+    {\color{rltealtext}\seg{teal}{2}~In particular, the cation identity and
+    the interfacial electric field have been shown to have a particularly
+    significant impact on the activity of desired products.}
+    {\bfseries\color{rlplumtext}\seg{plum}{3}~Using a combination of
+    theoretical and experimental investigations, we show the cation size and
+    its resultant impact on the interfacial electric field to be the critical
+    factor behind the ion specificity of electrochemical \ce{CO2} reduction.}
+    {\color{rlgrey}\seg{grey}{4}~We present a multi-scale modeling approach
+    that combines size-modified Poisson--Boltzmann theory with \emph{ab
+    initio} simulations of field effects on critical reaction intermediates.
+    The model shows an unprecedented quantitative agreement with experimental
+    trends in cation effects on CO production on Ag, C$_2$ production on Cu,
+    CO vibrational signatures on Pt and Cu as well as Au(111) single crystal
+    experimental double layer capacitances.}
+    {\color{rlbluetext}\seg{blue}{5}~The insights obtained represent
+    quantitative evidence for the impact of cations on the interfacial
+    electric field. Finally, we present design principles to increase the
+    activity and selectivity of any field-sensitive electrochemical process
+    based on the surface charging properties: the potential of zero charge,
+    the ion size, and the double layer capacitance.}
+  \end{dashedbox}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Equations: italic quantities, upright labels}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{italic}}{Physical quantities are italic}
+          {$\rho$, $E$, $U$, $H$, $G$, $x$}
+        \iconitem{\faIcon{font}}{Abbreviations are upright}
+          {$\rho_\mathrm{el}$ (electron), $G_\mathrm{a}$ (activation)}
+        \iconitem{\faIcon{hashtag}}{Every equation has a number}
+          {Equations and figures are numbered automatically: by Word if
+           you ask it to, by LaTeX anyway.}
+        \iconitem{\faIcon{project-diagram}}{One notation everywhere}
+          {Consistent variables in the text and in all figures. Make your
+           own labeling convention before you start writing!}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{dontbox}
+        $k = A\,exp(-G_{a}/k_{B}T)$
+      \end{dontbox}
+      \begin{dobox}
+        $k = A\exp(-G_\mathrm{a}/k_\mathrm{B}T)$\hfill(1)
+      \end{dobox}
+      \begin{panel}[icon=\faIcon{tools}]{Tools}
+        \textbf{LaTeX:} chemical equations with \code{\textbackslash ce}
+        from the \code{mhchem} package,\\[0.6mm]
+        \ce{CO2 + 2 H+ + 2 e- -> CO + H2O}\par\vspace{1.2mm}
+        \textbf{Word:} the equation editor. ALWAYS!
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{References: always use a reference manager}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{bookmark}}{Recommended: Paperpile}
+          {One library for Word, LaTeX and your PDFs.}
+        \iconitem{\faIcon{exchange-alt}}{Alternatives: Mendeley, EndNote}
+          {Both work with Word. For LaTeX, BibTeX is the standard anyway.}
+        \iconitem{\faIcon{exclamation}}{Definitely use one}
+          {Otherwise I will never accept a manuscript.}
+        \iconitem{\faIcon{check-double}}{Check by hand before submission}
+          {The reference manager can always make mistakes.}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{panel}[icon=\faIcon{bookmark}]{What Paperpile offers}
+        \raggedright
+        \opill{Word plug-in}\hspace{1mm}\opill{BibTeX export}\par\vspace{1.3mm}
+        \opill{Chrome plug-in}\hspace{1mm}\opill{PDF editor}\par\vspace{1.3mm}
+        \opill{all PDFs in your Google Drive}
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section[Figures]{Figures}
+% ===========================================================================
+\sectionframe[\faIcon{chart-line}]{Figures are the key and most visible part
+  of any paper.}{}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Figures: few panels, one story}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{eye}}{The most visible part of a paper}
+          {Figures should be visually appealing and contain the most
+           important results of the work.}
+        \iconitem{\faIcon{th-large}}{Do not overcrowd}
+          {3--4 panels are enough for a figure. One or two are not a bad
+           thing either: they center the interest.}
+        \iconitem{\faIcon{stream}}{The story comes first}
+          {Select the figures for the main manuscript and for the SI after
+           writing the main story.}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \begin{tikzpicture}[x=0.95mm,y=0.95mm]
+        % three panels
+        \fill[rltealpale,rounded corners=2mm] (0,27) rectangle (63,51);
+        \pic at (3,30)    {miniplot={17.6}{18}{0}};
+        \pic at (22.7,30) {miniplot={17.6}{18}{2}};
+        \pic at (42.4,30) {miniplot={17.6}{18}{1}};
+        \node[panel tag] at (4.2,46.8)  {a};
+        \node[panel tag] at (23.9,46.8) {b};
+        \node[panel tag] at (43.6,46.8) {c};
+        \node[rl icon,fill=rltealtext,text=white,minimum size=5.4mm,
+          font=\fontsize{7}{7}\selectfont] at (63,51) {\faIcon{check}};
+        % twelve panels
+        \fill[rlcopperpale,rounded corners=2mm] (0,0) rectangle (63,23.5);
+        \foreach \i in {0,...,5} \foreach \j in {0,1} {
+          \pgfmathtruncatemacro\v{mod(\i+2*\j,4)}
+          \pic at (2.6+9.8*\i,2.4+9.7*\j) {miniplot={8.8}{9}{\v}};}
+        \node[rl icon,fill=rlcopperdark,text=white,minimum size=5.4mm,
+          font=\fontsize{7}{7}\selectfont] at (63,23.5) {\faIcon{times}};
+      \end{tikzpicture}
+      \figcaption{Three panels focus. Twelve hide the message.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Colors: one color, one meaning}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{palette}}{Choose colors carefully}
+          {Wrong colors lead to very unappealing figures.}
+        \iconitem{\faIcon{swatchbook}}{Start from a color scheme}
+          {The lab palette, a scheme built around a base color, or the
+           standard matplotlib colors.}
+        \iconitem{\faIcon{link}}{Same thing, same color}
+          {Use one color for a system, setting or product throughout the
+           manuscript. It guides the reader.}
+        \iconitem{\faIcon{atom}}{Keep the standards}
+          {Cu is orange/brown, Pt is silver, \dots}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{tikzpicture}[x=1mm,y=1mm]
+        \node[anchor=south west,inner sep=0pt] at (0,39.2)
+          {\bfseries\color{rlink}Lab palette\quad
+           \mdseries\fontsize{8}{9}\selectfont\color{rlgrey}%
+           this deck and \code{ringelab\_style}};
+        \foreach \lab/\tc/\y in {copper/rlcoppertext/30.6,teal/rltealtext/23.2,
+            plum/rlplumtext/15.8,accents/rlgrey/8.4}
+          \node[anchor=east,inner sep=0pt,text=\tc,
+            font=\bfseries\fontsize{7}{7}\selectfont] at (12.4,\y+3.2) {\lab};
+        \swatch{14}{30.6}{rlcopperdark}{8F5A41}{white}
+        \swatch{29.4}{30.6}{rlcopper}{B97E62}{white}
+        \swatch{44.8}{30.6}{rlcopperlight}{D7B5A4}{rlink}
+        \swatch{60.2}{30.6}{rlcopperpale}{F8F1EC}{rlink}
+        \swatch{14}{23.2}{rltealtext}{3F8275}{white}
+        \swatch{29.4}{23.2}{rlteal}{5FA99D}{white}
+        \swatch{44.8}{23.2}{rlteallight}{A9D3CB}{rlink}
+        \swatch{60.2}{23.2}{rltealpale}{EDF6F4}{rlink}
+        \swatch{14}{15.8}{rlplumdark}{4B3350}{white}
+        \swatch{29.4}{15.8}{rlplum}{7D5F7E}{white}
+        \swatch{44.8}{15.8}{rlplumlight}{CEBDD0}{rlink}
+        \swatch{60.2}{15.8}{rlplumpale}{F5EEF5}{rlink}
+        \swatch{14}{8.4}{rlblue}{3D5FA8}{white}
+        \swatch{29.4}{8.4}{rlamber}{C58A00}{white}
+        \swatch{44.8}{8.4}{rlink}{393939}{white}
+        \swatch{60.2}{8.4}{rlline}{E4E4E4}{rlink}
+      \end{tikzpicture}
+      \vspace{1.5mm}
+      \begin{panel}[icon=\faIcon{magic}]{Building your own scheme}
+        Enter a base color at \link{https://mycolor.space/}{mycolor.space},
+        e.g.\ KU crimson:\\[1mm]
+        \begin{tikzpicture}[x=1mm,y=1mm,baseline=-1mm]
+          \foreach \c [count=\k from 0] in {kucrimson,kugreen,kublue,black}
+            \fill[\c,rounded corners=0.8mm] (\k*6.6,-2.4) rectangle ++(5.6,4.8);
+        \end{tikzpicture}
+        \hspace{1mm}{\fontsize{9}{11}\selectfont\color{rlgrey}%
+          red, green, blue, black}
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{matplotlib, step 1: set up the figure}
+  \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \pyfile{figures/code/mpl1_setup.py}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \stepfig{mpl_step1_setup.pdf}
+      \begin{panel}[icon=\faIcon{exchange-alt}]{Still using Origin?}
+        Switch now! matplotlib is the most convenient and flexible option.
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Step 2: plot the data}
+  \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \lead{The data:} current densities of the C$_1$ and C$_2$ products
+      \pyfile{figures/code/mpl2_data.py}
+      \vspace{1mm}
+      \lead{A first attempt:} a line and points per product
+      \pyfile{figures/code/mpl2_plot.py}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \stepfig{mpl_step2_plot.pdf}
+      \begin{dontbox}
+        \textbf{Colors do not match.} The fix: a dictionary with one color
+        per product.
+      \end{dontbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Step 3: match colors and properties}
+  \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \pyfile{figures/code/mpl3_colors.py}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \stepfig{mpl_step3_colors.pdf}
+      \begin{dobox}
+        \textbf{One color and one name per product.} Reuse
+        \code{color\_dict} in every figure of the manuscript.
+      \end{dobox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Step 4: axis labels, ranges and a first try at names}
+  \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \pyfile{figures/code/mpl4_axes.py}
+      \pyfile{figures/code/mpl4_annotate.py}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \stepfig{mpl_step4_labels.pdf}
+      \begin{dontbox}
+        \textbf{Placed by hand, badly.} The names sit on the points and
+        the $x$ label is cut off.
+      \end{dontbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Step 5: let the names place themselves}
+  \framesubtitle{Needs the lab module:\enspace
+    \code{pip install git+https://github.com/sringe/ringelab-style}}
+  \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \pyfile{figures/code/mpl5_place.py}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \stepfig{mpl_step5_final.pdf}
+      \begin{dobox}
+        \textbf{Next to the lines, nothing cut off.}
+        \code{rl.label\_lines} finds free space along each line,
+        \code{tight\_layout} fits the margins.
+      \end{dobox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The finished figure, rule by rule}
+  \centering
+  \begin{tikzpicture}[x=1mm,y=1mm,
+      note/.style={inner sep=0pt,text=rlink,
+        font=\bfseries\fontsize{8.2}{10.2}\selectfont}]
+    \useasboundingbox (0,0) rectangle (144,51);
+    \node[inner sep=0pt,anchor=south west] (img) at (42,1)
+      {\includegraphics[width=60mm]{mpl_step5_final.pdf}};
+    % relative coordinates inside the figure: (0,0) bottom left, (1,1) top right
+    \begin{scope}[shift={(img.south west)},x={(img.south east)},y={(img.north west)}]
+      \coordinate (ticks)  at (0.150,0.838);
+      \coordinate (ylabel) at (0.092,0.620);
+      \coordinate (xtick)  at (0.318,0.215);
+      \coordinate (label)  at (0.528,0.780);
+      \coordinate (point)  at (0.862,0.622);
+      \coordinate (frame)  at (0.925,0.310);
+    \end{scope}
+    % notes on the left
+    \foreach \k/\y/\txt in {1/41.7/{One font size: 20},
+        2/29.2/{Italic quantities,\\upright units},
+        3/9.6/{Few ticks,\\nothing cut off}} {
+      \node[rl callout] (c\k) at (37.5,\y) {\k};
+      \node[note,anchor=east,align=right] at (34.2,\y) {\txt};}
+    % notes on the right
+    \foreach \k/\y/\txt in {4/43.2/{Direct labels,\\no legend},
+        5/29.2/{Bold lines, big points,\\one color per product},
+        6/14.6/{Two grey axes,\\no box}} {
+      \node[rl callout] (c\k) at (106.5,\y) {\k};
+      \node[note,anchor=west,align=left] at (109.8,\y) {\txt};}
+    \draw[rl leader] (c1.east) -- (ticks);
+    \draw[rl leader] (c2.east) -- (ylabel);
+    \draw[rl leader] (c3.east) -- (xtick);
+    \draw[rl leader] (c4.west) -- (label);
+    \draw[rl leader] (c5.west) -- (point);
+    \draw[rl leader] (c6.west) -- (frame);
+  \end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The lab module does steps 1 to 5 for you}
+  \framesubtitle{Install it once:\enspace
+    \code{pip install git+https://github.com/sringe/ringelab-style}}
+  \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+  \renewcommand\codefont{\fontsize{6.9}{8.8}\selectfont}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.57\textwidth}
+      \pyfile{figures/code/mpl6_module.py}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \stepfig{mpl_module.pdf}
+      \begin{panel}[icon=\faIcon{github}]{Labels place themselves}
+        The names follow the lines and keep clear of them. Other places:
+        \code{along}, \code{beside}, \code{end}, \code{legend}.
+        \link{https://github.com/sringe/ringelab-style}{See the README.}
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}[label=plottypes]{More plot types, each with its code}
+  \thumb{pt-errorbars}{errorbars}{Error bars}\hfill
+  \thumb{pt-stacked}{stacked_bars}{Stacked bars}\hfill
+  \thumb{pt-grouped}{grouped_bars}{Grouped bars}\hfill
+  \thumb{pt-contour}{contour}{Contour map}\hfill
+  \thumb{pt-heatmap}{heatmap}{Heat map}\par\vspace{1.6mm}
+  \thumb{pt-sharedy}{shared_y}{Shared $y$ axis}\hfill
+  \thumb{pt-sharedx}{shared_x}{Shared $x$ axis}\hfill
+  \thumb{pt-energy}{energy_diagram}{Energy diagram}\hfill
+  \thumb{pt-parity}{parity}{Parity plot}\hfill
+  \thumb{pt-tafel}{tafel}{Log axis and fit}\par\vspace{1.6mm}
+  \thumb{pt-band}{band}{Uncertainty band}\hfill
+  \thumb{pt-histogram}{histogram}{Histograms}\hfill
+  \thumb{pt-grid}{grid}{Grid of panels}\hfill
+  \begin{minipage}[t]{58mm}
+    \renewcommand\codefont{\fontsize{6.9}{8.8}\selectfont}
+    \pyfile[before skip=0pt,after skip=1mm]{figures/examples/code/header.py}
+    {\raggedright\fontsize{7}{8}\selectfont\color{rlgrey}Every example
+      starts with these lines. All data are synthetic.\par}
+  \end{minipage}
+\end{frame}
+
+\plotslide{pt-errorbars}{Error bars show the spread of repeated runs}
+  {01_errorbars}{errorbars}
+  {\textbf{Mean and spread.} \code{ax.errorbar} with \code{label=}: the
+   names go next to the lines. Say in the caption what the bars mean.}
+
+\plotslide{pt-stacked}{Stacked bars: parts that add up to a whole}
+  {02_stacked_bars}{stacked_bars}
+  {\textbf{Name the parts at the last bar.} Each product keeps the color it
+   has in every other figure.}
+
+\plotslide{pt-grouped}{Grouped bars: steps of one idea in steps of one color}
+  {03_grouped_bars}{grouped_bars}
+  {\textbf{One idea, one color.} Light to dark teal for more and more
+   solvent. Bars have no lines to name, so a small legend is fine.}
+
+\plotslide{pt-contour}{Contour maps: one color from pale to dark}
+  {04_contour}{contour}
+  {\textbf{\code{rl.cmap('teal')}}: pale is little, dark is much. Thin
+   white contour lines, never a rainbow.}
+
+\plotslide{pt-heatmap}{Maps of a change: two colors around grey}
+  {05_heatmap}{heatmap}
+  {\textbf{\code{rl.cmap('copper\_teal')}}: grey is no change. Use the same
+   limit on both sides of zero.}
+
+% ---------------------------------------------------------------------------
+\begin{frame}[label=pt-sharedy]{Panels side by side share one $y$ axis}
+  \plotfig[0.38]{shared_y}
+  \vspace{1.5mm}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{dobox}\textbf{One axis, three cases.} The same scale in every
+        panel makes the cases easy to compare.\end{dobox}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{dobox}\textbf{Name the lines once.} The colors mean the same in
+        every panel.\end{dobox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Panels side by side: the code}
+  \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+  \renewcommand\codefont{\fontsize{6.9}{8.8}\selectfont}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.57\textwidth}
+      \pyfile{figures/examples/code/06_shared_y.py}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{panel}[icon=\faIcon{th-large}]{\code{sharey=True}}
+        \code{rl.figure(1, 3, ...)} gives three panels in a row. The $y$
+        axis is drawn once, at the left.
+      \end{panel}
+      \begin{panel}[icon=\faIcon{font}]{Panel letters}
+        \code{rl.panel\_label} writes a, b, c; with \code{offset=(0, 8)}
+        they sit next to the titles.
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\plotslide{pt-sharedx}{Two quantities over time: stack panels, not axes}
+  {07_shared_x}{shared_x}
+  {\textbf{Never two $y$ axes in one panel.} The panels share the
+   time axis.}
+
+\plotslide{pt-energy}{Free energy diagrams: levels joined by dotted lines}
+  {08_energy_diagram}{energy_diagram}
+  {\textbf{\code{rl.energy\_levels}} draws the levels and the links. The
+   names of the states label the $x$ axis.}
+
+\plotslide{pt-parity}{Parity plots: the diagonal and the error in the plot}
+  {09_parity}{parity}
+  {\textbf{Equal axes and the line $y=x$.} State the error as a number
+   inside the plot.}
+
+\plotslide{pt-tafel}{Log axes and fits: points for data, lines for fits}
+  {10_tafel}{tafel}
+  {\textbf{The fit carries its result.} Its label gives the slope, placed
+   along the line.}
+
+\plotslide{pt-band}{Uncertainty as a light band around the line}
+  {11_band}{band}
+  {\textbf{\code{fill\_between}} in a light tint of the line color shows
+   the error without hiding the line.}
+
+\plotslide{pt-histogram}{Histograms: the same bins for both sets}
+  {12_histogram}{histogram}
+  {\textbf{One set of bins.} A light fill and a step outline keep the
+   overlap readable.}
+
+% ---------------------------------------------------------------------------
+\begin{frame}[label=pt-grid]{Grids: rows share $y$, columns share $x$}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.66\textwidth}
+      \plotfig{grid}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+      \begin{dobox}\textbf{One quantity per row,} one model per column.
+      \end{dobox}
+      \begin{dobox}\textbf{Color for the model, line style for the
+        training.} One legend serves all panels.\end{dobox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Grids: the code}
+  \tcbset{fontupper=\fontsize{9}{11.4}\selectfont}
+  \renewcommand\codefont{\fontsize{6.5}{8.1}\selectfont}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.57\textwidth}
+      \pyfile{figures/examples/code/13_grid.py}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{panel}[icon=\faIcon{th}]{\code{sharey='row'}}
+        Each row gets its own $y$ axis, drawn once at the left;
+        \code{sharex=True} gives all panels the same $z$ range.
+      \end{panel}
+      \begin{panel}[icon=\faIcon{grip-lines}]{Loop over the columns}
+        One model per column, both trainings in every panel.
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Export as PDF, fine-tune in Inkscape}
+  \centering
+  \begin{tikzpicture}[x=1mm,y=1mm,
+      flow/.style={draw=accentlight,line width=0.5mm,
+        -{Stealth[length=2.2mm,width=2.2mm]}}]
+    \foreach \x/\ic/\head/\sub [count=\k] in {
+        18/\faPython/matplotlib/as far as you get,
+        54/\faIcon{file-pdf}/PDF or PNG/PNG with at least 300 dpi,
+        90/\faIcon{pen-nib}/Inkscape/fine-tuning by hand,
+        126/\faIcon{image}/Final figure/ready for assembly} {
+      \node[rl icon,fill=accent,text=white] (s\k) at (\x,0) {\ic};
+      \node[anchor=north,inner sep=0pt,align=center] at (\x,-4.6)
+        {{\bfseries\color{rlink}\head}\\[-0.3mm]
+         {\fontsize{8}{9.4}\selectfont\color{rlgrey}\sub}};
+    }
+    \draw[flow] (23,0) -- (49,0);
+    \draw[flow] (59,0) -- (85,0);
+    \draw[flow] (95,0) -- (121,0);
+  \end{tikzpicture}
+  \vspace{3mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{panel}{Exporting: two options}
+        \vspace{0.4mm}
+        \opill{PDF}\hspace{1.5mm}{\small\code{fig.savefig('fig.pdf')}}\par
+        \vspace{1.6mm}
+        \opill{PNG}\hspace{1.5mm}{\small\code{fig.savefig('fig.png',\,dpi=300)}}\par
+        \vspace{1.4mm}
+        {\fontsize{9}{11.2}\selectfont\color{rlgrey}%
+         The PDF stays editable: lines, colors and text can still be
+         changed.}
+      \end{panel}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{iconlist*}
+        \iconitem{\faPython}{Finish everything you can in Python}{}
+        \iconitem{\faIcon{hourglass-half}}{Do not spend a day on one detail}
+          {No solution after a bit of googling? Move on to Inkscape.}
+        \iconitem{\faIcon{pen-nib}}{Fine-tune in Inkscape}
+          {Import the PDF. An editable PDF can be modified in any
+           possible way.}
+      \end{iconlist*}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Assembling figures: same fonts, exact alignment}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{iconlist*}
+        \iconitem{\faIcon{text-height}}{Same font size in all figures!}{}
+        \iconitem{\faIcon{expand-arrows-alt}}{NEVER EVER rescale without
+          keeping the aspect ratio}{Usually the Ctrl key \dots}
+        \iconitem{\faIcon{object-group}}{Assemble in Inkscape}
+          {Import the PDFs from Python and label the panels a, b, c, \dots}
+        \iconitem{\faIcon{ruler-combined}}{Align all panels exactly}
+          {Draw guide lines in Inkscape.}
+        \iconitem{\faIcon{quote-left}}{Self-explanatory caption}
+          {A short description in bold, then the detailed explanation of
+           each panel.}
+      \end{iconlist*}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1mm,y=1mm]
+        % the page
+        \filldraw[fill=rlpanel,draw=none,rounded corners=2mm]
+          (0,-14.5) rectangle (67,48.5);
+        % panels
+        \pic at (5,25)    {miniplot={27.5}{19}{0}};
+        \pic at (34.5,25) {miniplot={27.5}{19}{3}};
+        \pic at (5,3)     {miniplot={57}{19}{2}};
+        \node[panel tag] at (6.3,42.6)  {a};
+        \node[panel tag] at (35.8,42.6) {b};
+        \node[panel tag] at (6.3,20.6)  {c};
+        \node[file tag] at (31.5,26)   {Part1.pdf};
+        \node[file tag] at (61,26)     {Part2.pdf};
+        \node[file tag] at (61,4)      {Part3.pdf};
+        % guide lines
+        \draw[rlblue,line width=0.3mm,dash pattern=on 1.2mm off 0.8mm]
+          (5,-0.5) -- (5,47);
+        \draw[rlblue,line width=0.3mm,dash pattern=on 1.2mm off 0.8mm]
+          (62,-0.5) -- (62,47);
+        \draw[rlblue,line width=0.3mm,dash pattern=on 1.2mm off 0.8mm]
+          (1.5,44) -- (65.5,44);
+        \node[anchor=south west,inner sep=0pt,text=rlblue,
+          font=\itshape\fontsize{6.5}{7}\selectfont] at (6.2,45) {guide lines};
+        % caption
+        \node[anchor=north west,inner sep=0pt,text width=57mm,align=flush left,
+          font=\fontsize{6.8}{8.6}\selectfont,text=rlink] at (5,-1.6)
+          {\textbf{Fig.~1: Polarization curves from multi-scale modeling.}
+           a) CO polarization curve, b) C$_1$ products polarization curve,
+           c) C$_2$ products polarization curve.};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section[Talks]{Special remarks for presentations}
+% ===========================================================================
+\sectionframe[\faIcon{chalkboard-teacher}]{All remarks so far on colors,
+  figures and equations are still valid. The key difference to a paper: a
+  time limit instead of a space limit.}{}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{A talk has a time limit, not a space limit}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{stopwatch}}{Obey the time limit}
+          {This is the key difference to a paper.}
+        \iconitem{\faIcon{pause}}{Not too fast, and
+          {\color{accenttext}make breaks}}
+          {Practicing several times makes you more confident.}
+        \iconitem{\faIcon{video}}{Record a video of yourself}
+          {See yourself speaking and improve based on that.}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{file-alt}}{No helping sheet}
+          {Do not write down the sentences you want to say. Spend more
+           repetitions on your presentation instead.}
+        \iconitem{\faIcon{play}}{Practice the introduction a lot}
+          {Even when you have become confident. This is where you should
+           not lose anyone.}
+        \iconitem{\faIcon{users}}{Check your audience}
+          {Not skilled in your topic? Make the talk more general and
+           include more introductory slides.}
+      \end{iconlist}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Slides: less is definitely more}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{list-ul}}{No table of contents under 15 minutes}
+          {Longer talks can include one. ``Introduction'' is not a section
+           of it: it comes before the contents.}
+        \iconitem{\faIcon{chart-bar}}{Many figures, not too detailed}
+          {Figures keep a talk interesting if they present the results
+           clearly. Very important!}
+        \iconitem{\faIcon{layer-group}}{Build figures up}
+          {Show them step by step instead of all at once.}
+        \iconitem{\faIcon{text-height}}{Font size 20}
+          {Both in the text and in figure captions.}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{panel}{Seen from the last row}
+        \vspace{0.5mm}
+        {\fontsize{9.45}{12}\selectfont 20 pt: text and figure labels}\par
+        \vspace{1.6mm}
+        {\fontsize{6.6}{8}\selectfont\color{rlgrey}
+          14 pt: already hard to read}\par
+        \vspace{1.6mm}
+        {\fontsize{4.7}{6}\selectfont\color{rlmid}
+          10 pt: the default tick labels of most plotting programs}\par
+      \end{panel}
+      \begin{panel}[icon=\faIcon{ruler-horizontal}]{20 pt in this template}
+        A PowerPoint slide is 2.1 times as wide as a beamer slide. The
+        10 pt body text here equals 21 pt there.
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{How to construct slides: a bad example}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \begin{tikzpicture}[x=1mm,y=1mm]
+        \fill[rlline] (0.9,-0.9) rectangle (87.9,48.05);
+        \filldraw[fill=white,draw=rlmid,line width=0.2mm] (0,0) rectangle (87,48.95);
+        % the slide
+        \node[anchor=north west,inner sep=0pt,text=black,
+          font=\bfseries\fontsize{10}{10}\selectfont] at (4,45) {Results};
+        \node[anchor=north west,inner sep=0pt,text=black,text width=38mm,
+          align=justify,font=\fontsize{3.8}{4.9}\selectfont] at (4,38.6)
+          {$\bullet$ We performed ab initio simulations that were coupled
+           to a size-modified Poisson--Boltzmann model in order to
+           investigate the electrochemical CO2 reduction on Cu
+           electrodes under various conditions.\par\vspace{1.2mm}
+           $\bullet$ As can be seen in the figure on the right-hand side, the
+           current densities of the different products depend strongly on
+           the applied potential and on the parameters of the respective
+           run.\par\vspace{1.2mm}
+           $\bullet$ It was furthermore found that the cation size plays
+           an important role for the activity, which is due to the electric
+           field at the electrode surface and which will be
+           discussed in more detail later.\par\vspace{1.2mm}
+           $\bullet$ In addition, we also tested different values of the
+           ion size and several other parameters (see legend).\par
+           \vspace{1.2mm}
+           $\bullet$ Further simulations are currently running and will be
+           finished soon.};
+        \node[anchor=north east,inner sep=0pt] (plot) at (84,40.5)
+          {\includegraphics[width=40mm]{mpl_bad_example.pdf}};
+        \node[anchor=north,inner sep=0pt,text=black,
+          font=\fontsize{3.4}{4}\selectfont] at (64,10.5)
+          {Fig. 1: j vs. U for all runs (see text)};
+        % callouts
+        \node[rl callout=rlcopperdark] (b1) at (22,43.3) {1};
+        \node[rl callout=rlcopperdark] (b2) at (2.2,26) {2};
+        \node[rl callout=rlcopperdark] (b3) at (60,22) {3};
+        \node[rl callout=rlcopperdark] (b4) at (85.2,36.5) {4};
+        \node[rl callout=rlcopperdark] (b5) at (48,11.5) {5};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{iconlist*}[copper]
+        \numitem{The title names a topic}{It should state the message.}
+        \numitem{Full sentences}{The audience reads instead of listening.}
+        \numitem{Six curves at once}{Too detailed, nothing is built up.}
+        \numitem{A legend with file names}{Labels belong next to the curves.}
+        \numitem{Tiny fonts, random colors}{And $U$ and $j$ are not italic.}
+      \end{iconlist*}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{How to construct slides: a good example}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \begin{tikzpicture}[x=1mm,y=1mm]
+        \fill[rlline] (0.9,-0.9) rectangle (87.9,48.05);
+        \filldraw[fill=white,draw=rlmid,line width=0.2mm] (0,0) rectangle (87,48.95);
+        % the slide, drawn in this template
+        \fill[rlgrey] (4.4,46.4) rectangle (82.6,46.7);
+        \node[rl pill,fill=rlgrey,anchor=west,minimum height=2.7mm,
+          inner xsep=1.2mm,rounded corners=0.65mm,
+          font=\bfseries\fontsize{4.4}{5}\selectfont] (gp) at (4.4,43.3) {Results};
+        \node[anchor=west,inner sep=0pt,text=rlink,
+          font=\bfseries\fontsize{7.6}{8}\selectfont] at ([xshift=1.3mm]gp.east)
+          {C$_2$ products dominate at every potential};
+        \node[inner sep=0pt] (gplot) at (26.5,22.6)
+          {\includegraphics[height=31mm]{mpl_step5_final.pdf}};
+        \node[draw=rlteal,line width=0.25mm,rounded corners=1.7mm,fill=white,
+          inner xsep=2.2mm,inner ysep=1.5mm,text=rltealtext,align=center,
+          font=\bfseries\fontsize{5.2}{6.6}\selectfont] at (64.5,22.6)
+          {C$_2$\,:\,C$_1$ rises from 2 at $-$1.5\,V\\to 110 at $-$0.5\,V};
+        \fill[rlcopper] (4.4,2.5) rectangle (29.2,3.0);
+        \fill[rlteal] (29.6,2.5) rectangle (44,3.0);
+        \fill[rlteallight] (44,2.5) rectangle (54.4,3.0);
+        \fill[rlline] (54.8,2.5) rectangle (79.6,3.0);
+        % callouts
+        \node[rl callout=rltealtext] (g1) at (72,43.3) {1};
+        \node[rl callout=rltealtext] (g2) at (39.2,35.6) {2};
+        \node[rl callout=rltealtext] (g3) at (41.5,10.2) {3};
+        \node[rl callout=rltealtext] (g4) at (64.5,29.6) {4};
+        \node[rl callout=rltealtext] (g5) at (80,36.5) {5};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{iconlist*}[teal]
+        \numitem{The title is the message}{The audience knows what to look for.}
+        \numitem{Labels at the curves}{In the colors used in the whole talk.}
+        \numitem{Font size 20}{In the text and inside the figure.}
+        \numitem{One line to take home}{Everything else you say.}
+        \numitem{Built up step by step}{First the axes, then C1, then C2.}
+      \end{iconlist*}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{In talks, color ties symbols to words}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{highlighter}}{Highlight physical variables}
+          {In presentations, additionally use colors for them.}
+        \iconitem{\faIcon{link}}{Same color in word and symbol}
+          {The audience finds the quantity in the equation at once.}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{tintpanel}[halign=flush center,top=4mm,bottom=3mm]{}
+        {\fontsize{11}{15}\selectfont
+        The {\bfseries\color{rlcoppertext}electron density
+        \boldmath$\rho$} can be calculated from the
+        {\bfseries\color{rltealtext}KS orbitals \boldmath$\varphi_i$}:}
+        {\fontsize{14}{18}\selectfont
+        \[
+          {\color{rlcoppertext}\rho}
+            = \sum_i f_i\,{\color{rltealtext}|\varphi_i|^2}
+        \]}
+      \end{tintpanel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{A poster: one message, readable in passing}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.37\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1mm,y=1mm]
+        \fill[rlline] (0.7,-0.7) rectangle (44.7,61.5);
+        \node[anchor=south west,inner sep=0pt] at (0,0)
+          {\includegraphics[width=44mm]{ringelab_poster.pdf}};
+        \draw[rlmid,line width=0.2mm] (0,0) rectangle (44,62.2);
+        \node[rl callout=rltealtext] at (0,58.6)  {1};
+        \node[rl callout=rltealtext] at (0,51.0)  {2};
+        \node[rl callout=rltealtext] at (0,46.4)  {3};
+        \node[rl callout=rltealtext] at (44,28.4) {4};
+        \node[rl callout=rltealtext] at (44,3.6)  {5};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.59\textwidth}
+      \begin{iconlist*}[teal]
+        \numitem{The title is the message}
+          {Readable from a few meters away: one line, two at most.}
+        \numitem{The abstract in one box}
+          {Three to five sentences for everyone who stops.}
+        \numitem{Sections in line}
+          {The same number in every column, read from top to bottom.}
+        \numitem{One bold sentence per figure}
+          {It says what the figure shows. Text on the left, figure on the
+           right.}
+        \numitem{Contact and a QR code}
+          {To the paper, the code or the data.}
+      \end{iconlist*}
+      \vspace{1.5mm}
+      \begin{takeaway}300 to 800 words in total\end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section[Claude \& LLMs]{Working with Claude and other LLMs}
+% ===========================================================================
+\sectionframe[\faIcon{robot}]{A lab skill teaches them our style. They write
+  plotting code, tune figures, build slides and posters; the message still
+  has to come from you.}{}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Claude drafts, you decide and check}
+  \centering
+  \begin{tikzpicture}[x=1mm,y=1mm,
+      body/.style={anchor=north west,inner sep=0pt,text width=35.6mm,
+        align=flush left,font=\fontsize{9}{11.6}\selectfont,text=rlink},
+      head/.style={anchor=west,inner sep=0pt,font=\bfseries,text=accenttext},
+      flow/.style={draw=accentlight,line width=0.5mm,
+        -{Stealth[length=2.2mm,width=2.2mm]}}]
+    \fill[rlpanel,rounded corners=2mm]    (0,0)   rectangle (42,38);
+    \fill[accentpale,rounded corners=2mm] (51,0)  rectangle (93,38);
+    \fill[rlpanel,rounded corners=2mm]    (102,0) rectangle (144,38);
+    \draw[flow] (43.6,19) -- (49.6,19);
+    \draw[flow] (94.6,19) -- (100.6,19);
+    % you decide
+    \node[rl icon,fill=white,draw=accent,line width=0.4mm,text=accent]
+      at (6.6,32) {\faIcon{user}};
+    \node[head] at (11.8,32) {You decide};
+    \node[body] at (3.4,26.6) {%
+      \dotitem{the message of the figure or slide}
+      \dotitem{the data, and what you share of it}
+      \dotitem{the style: the lab skill and your colors}};
+    % Claude drafts
+    \node[rl icon,fill=accent,text=white] at (57.6,32) {\faIcon{robot}};
+    \node[head] at (62.8,32) {Claude drafts};
+    \node[body] at (54.4,26.6) {%
+      \dotitem{plotting scripts}
+      \dotitem{figures in the lab style}
+      \dotitem{edits in SVG files}
+      \dotitem{slides and posters}
+      \dotitem{a review of your draft}};
+    % you check
+    \node[rl icon,fill=white,draw=accent,line width=0.4mm,text=accent]
+      at (108.6,32) {\faIcon{user-check}};
+    \node[head] at (113.8,32) {You check};
+    \node[body] at (105.4,26.6) {%
+      \dotitem{every number, label and unit}
+      \dotitem{every reference}
+      \dotitem{that you can explain every line and every slide}};
+  \end{tikzpicture}
+  \par\vspace{1.5mm}
+  \begin{minipage}{104mm}
+    \begin{takeaway}[filled]
+      Never let an LLM invent numbers, curves or references
+    \end{takeaway}
+  \end{minipage}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The lab skill: our style in one folder}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{iconlist*}
+        \iconitem{\faIcon{folder-open}}{A folder of instructions and files}
+          {\code{SKILL.md} says when to use it and how. The assistant reads
+           it by itself when a task matches.}
+        \iconitem{\faIcon{book-open}}{Read only when needed}
+          {A figure loads the figure rules, a talk the slide rules, a poster
+           the poster rules.}
+        \iconitem{\faIcon{sync-alt}}{One place for the lab style}
+          {Module, themes, templates, logo and the rules of this guide.
+           Changed once, followed by every assistant.}
+        \iconitem{\faIcon{plug}}{One open format}
+          {Claude Code, the Claude app, Codex and GitHub Copilot read the
+           same folder.}
+      \end{iconlist*}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \textfile[codetag=skills/ringelab]{figures/code/skill_tree.txt}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Install the skill once, then just ask}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \textfile[codetag=Claude Code]{figures/code/skill_install.txt}
+      \begin{iconlist*}
+        \iconitem{\faIcon{comment-dots}}{Claude app}
+          {Upload \code{ringelab-skill.zip} as a skill. Code execution must
+           be switched on.}
+        \iconitem{\faIcon{code-branch}}{Codex, GitHub Copilot and others}
+          {Copy \code{skills/ringelab} to
+           \code{\textasciitilde/.agents/skills/}.}
+      \end{iconlist*}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{panel}[icon=\faIcon{github}]{Where to get it}
+        \mbox{\link{https://github.com/sringe/ringelab-style}{sringe/ringelab-style}}
+        on GitHub, with the plotting module, the slide and poster
+        templates and this guide.
+      \end{panel}
+      \begin{promptbox}
+        Make figure 2 from \code{data/j.csv} in the lab style.
+      \end{promptbox}
+      {\fontsize{9}{11}\selectfont\muted{The assistant picks the skill by
+        itself. In Claude Code, typing \code{/ringelab} shows it.}\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{With the skill, prompts are about your data}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \begin{promptbox}
+        \circnum{1}~Plot \code{data/j.csv}: current density $j$ of the
+        C$_1$ and C$_2$ products against the potential $U$.\par\vspace{1.1mm}
+        \circnum{2}~The message: C$_2$ carries most of the current at
+        every potential.\par\vspace{1.1mm}
+        \circnum{3}~Save \code{fig2.pdf}, look at it and fix overlapping
+        labels.
+      \end{promptbox}
+      \begin{panel}[icon=\faIcon{file-code}]{Ask for a script, not for a
+          picture}
+        You rerun it when the data change, and you can read what it does.
+      \end{panel}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{iconlist*}
+        \numitem{The data}{Which file, which columns, which units. Claude
+          plots your values and nothing else.}
+        \numitem{The message}{What the reader should see. It decides what
+          is shown, and how.}
+        \numitem{The check}{Claude Code runs the script and looks at the
+          image itself. In a chat, send the image back.}
+        \iconitem{\faIcon{puzzle-piece}}{The skill adds the rest}
+          {Lab module, colors, labels at the curves, italic quantities.}
+      \end{iconlist*}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Lab style in the skill, project in CLAUDE.md}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \begin{iconlist*}
+        \iconitem{\faIcon{puzzle-piece}}{The lab style: the skill}
+          {The same for everyone: module, palette, theme and the rules of
+           this guide.}
+        \iconitem{\faIcon{palette}}{One color dictionary per project}
+          {Same product, same color, in every figure and on every slide.}
+        \iconitem{\faIcon{clipboard-list}}{Project rules in
+          \code{CLAUDE.md}}{In the project folder, read in every session:
+           data, colors, journal, talk.}
+        \iconitem{\faIcon{sliders-h}}{Fine-tune in small steps}
+          {One change per request: ``move the C$_2$ label up'', ``same
+           $y$ range in a and b''.}
+      \end{iconlist*}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \textfile[codetag=CLAUDE.md]{figures/code/claude_md_example.md}
+      \vspace{0.6mm}
+      \centering
+      \begin{tikzpicture}[x=1mm,y=1mm]
+        \fill[rlpanel,rounded corners=1.6mm] (0,0) rectangle (30,11.4);
+        \pic at (1.5,1.5)  {rawplot={8.2}{8.4}{red}{blue}{0.6mm}};
+        \pic at (10.9,1.5) {rawplot={8.2}{8.4}{green!70!black}{magenta}{0.15mm}};
+        \pic at (20.3,1.5) {rawplot={8.2}{8.4}{cyan}{orange}{0.35mm}};
+        \draw[draw=accentlight,line width=0.5mm,
+          -{Stealth[length=2.2mm,width=2.2mm]}] (31.6,5.7) -- (39.6,5.7);
+        \fill[accentpale,rounded corners=1.6mm] (41.2,0) rectangle (71.2,11.4);
+        \pic at (42.7,1.5) {miniplot={8.2}{8.4}{0}};
+        \pic at (52.1,1.5) {miniplot={8.2}{8.4}{0}};
+        \pic at (61.5,1.5) {miniplot={8.2}{8.4}{0}};
+      \end{tikzpicture}
+      \figcaption{Restyle, do not redraw: Claude adapts the old scripts}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Inkscape files are text Claude can edit}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \svgfile[codetag=fig1.svg]{figures/code/example_panel.svg}
+      \begin{promptbox}
+        In \code{fig1.svg}, align \code{panel-b} with the top of
+        \code{panel-a} and set all panel labels to 8\,pt bold. Leave the
+        curves alone. Export a PDF and check it.
+      \end{promptbox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{iconlist*}
+        \iconitem{\faIcon{code}}{An SVG is plain text}
+          {Every object is a tag with its position, color and font size.}
+        \iconitem{\faIcon{tag}}{Name your objects}
+          {In Inkscape: Object, Object Properties, ID. Then you can say
+           \code{panel-b}.}
+        \iconitem{\faIcon{font}}{Keep text as text}
+          {\code{svg.fonttype: none} in the style file, so labels stay
+           editable.}
+        \iconitem{\faIcon{eye}}{Render and look}
+          {\code{inkscape fig1.svg --export-type=pdf}}
+        \iconitem{\faIcon{mouse-pointer}}{Exact edits to Claude, the eye
+          to you}{Free placement is still faster with the mouse.}
+      \end{iconlist*}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Slides: your outline, the skill's template}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \begin{iconlist*}
+        \numitem{Write the outline yourself}
+          {One message per slide, as a sentence. It becomes the title.}
+        \numitem{The skill brings the template}
+          {The lab theme, the template deck and the slide rules of this
+           guide.}
+        \numitem{Bring your own figures}
+          {Claude places them and builds them up. It does not create
+           results.}
+        \numitem{Let it compile and look}
+          {The skill's check script renders every page. Overflow shows up
+           only there.}
+        \numitem{Cut, then rehearse}
+          {Remove every word you would not say. The talk is yours.}
+      \end{iconlist*}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{promptbox}
+        Make a 12-minute talk from \code{outline.md} with the ringelab
+        skill. Use only the figures in \code{figures/}. Compile, look at
+        every slide and fix what overflows.
+      \end{promptbox}
+      \begin{panel}[icon=\faIcon{file-powerpoint}]{Using PowerPoint?}
+        The skill describes the look as well: palette, fonts, 20\,pt. Add
+        one finished slide as a model.
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Posters: your message, the skill's template}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \begin{iconlist*}
+        \numitem{Write the message and the abstract}
+          {The message becomes the title.}
+        \numitem{Bring your own figures}
+          {As PDF, with one sentence on what each one shows.}
+        \numitem{The skill brings the template}
+          {An A0 poster with the header, aligned sections and the footer.}
+        \numitem{Let it compile and look}
+          {The skill's check script says when the text is too long, and by
+           how much.}
+        \numitem{Cut words, not the font size}
+          {A poster is read standing, from a distance.}
+      \end{iconlist*}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{promptbox}
+        Make an A0 poster from \code{abstract.md} with the ringelab
+        skill. Use only the figures in \code{figures/}. Compile, look at
+        it and shorten what does not fit.
+      \end{promptbox}
+      \begin{panel}[icon=\faIcon{university}]{A poster for a KU event?}
+        KU does not allow changes to its emblem. Ask for the official
+        version: upright, complete, in the original crimson.
+      \end{panel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The generic LLM slide: spot it and fix it}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \begin{tikzpicture}[x=1mm,y=1mm]
+        \fill[rlline] (0.9,-0.9) rectangle (87.9,48.05);
+        \filldraw[fill=white,draw=rlmid,line width=0.2mm] (0,0) rectangle (87,48.95);
+        % the slide: what comes back from ``make me slides about my project''
+        \shade[left color=llmviolet,right color=llmpink]
+          (0.1,38.4) rectangle (86.9,48.85);
+        \node[anchor=west,inner sep=0pt,text=white,
+          font=\bfseries\fontsize{9}{9}\selectfont] at (4,43.6)
+          {\faIcon{rocket}\hspace{1.3mm}Key Insights \& Takeaways};
+        \foreach \x/\ic/\head/\txt in {
+            4/\faIcon{lightbulb}/Innovative Approach/{Leveraging
+              cutting-edge simulations to unlock novel insights},
+            31.5/\faIcon{chart-line}/Robust Results/{Significant
+              improvements across all key metrics},
+            59/\faIcon{bullseye}/Future Impact/{Paving the way for
+              transformative applications}} {
+          \fill[black!12,rounded corners=1mm] (\x+0.5,10.4) rectangle ++(24,24);
+          \filldraw[fill=white,draw=black!15,line width=0.15mm,
+            rounded corners=1mm] (\x,10.9) rectangle ++(24,24);
+          \fill[llmviolet] (\x,11.9) rectangle ++(0.9,22);
+          \node[text=llmviolet,font=\fontsize{9}{9}\selectfont]
+            at (\x+12.4,30.2) {\ic};
+          \node[inner sep=0pt,text=black,
+            font=\bfseries\fontsize{5}{6}\selectfont] at (\x+12.4,25.2) {\head};
+          \node[anchor=north,inner sep=0pt,text width=19mm,align=center,
+            text=black!70,font=\fontsize{3.8}{4.9}\selectfont]
+            at (\x+12.4,23) {\txt};
+        }
+        \node[inner sep=0pt,text=llmviolet,
+          font=\itshape\fontsize{4.6}{5}\selectfont] at (43.5,5.3)
+          {Our comprehensive framework delivers impactful, scalable outcomes.};
+        % callouts
+        \node[rl callout=rlcopperdark] at (62,43.6) {1};
+        \node[rl callout=rlcopperdark] at (16.4,12.8) {2};
+        \node[rl callout=rlcopperdark] at (79.5,30.2) {3};
+        \node[rl callout=rlcopperdark] at (84.6,40.6) {4};
+        \node[rl callout=rlcopperdark] at (53.4,14.6) {5};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{iconlist*}[copper]
+        \numitem{A title that fits any talk}{State your result instead.}
+        \numitem{Buzzwords}{Plain words, your own terms.}
+        \numitem{Decoration instead of data}{Show one figure of yours.}
+        \numitem{A look from nowhere}{The lab skill: template, palette.}
+        \numitem{A claim nobody checked}{Give the number, and verify it.}
+      \end{iconlist*}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+%  Closing checklist, three tracks and the LLM band
+% ---------------------------------------------------------------------------
+\begin{frame}[tracks={grey,grey,grey},t]
+  \vspace{1.2mm}
+  \begin{track}{grey}{Check}{The paper}
+    \begin{iconlist*}
+      \iconitem{\faIcon{check}}{Title}{short, one message, no jargon}
+      \iconitem{\faIcon{check}}{Abstract}{follows the five-step recipe}
+      \iconitem{\faIcon{check}}{Equations}{numbered, one notation}
+      \iconitem{\faIcon{check}}{References}{managed, checked by hand}
+    \end{iconlist*}
+  \end{track}\hfill
+  \begin{track}{grey}{Check}{The figures}
+    \begin{iconlist*}
+      \iconitem{\faIcon{check}}{Panels}{3--4 per figure are enough}
+      \iconitem{\faIcon{check}}{Colors}{one color, one meaning}
+      \iconitem{\faIcon{check}}{Assembly}{one font size, panels aligned}
+      \iconitem{\faIcon{check}}{Files}{PDF or PNG with 300 dpi}
+    \end{iconlist*}
+  \end{track}\hfill
+  \begin{track}{grey}{Check}{The talk}
+    \begin{iconlist*}
+      \iconitem{\faIcon{check}}{Time}{practiced, within the limit}
+      \iconitem{\faIcon{check}}{Introduction}{rehearsed the most}
+      \iconitem{\faIcon{check}}{Slides}{many figures, few words}
+      \iconitem{\faIcon{check}}{Fonts}{size 20, also in figures}
+    \end{iconlist*}
+  \end{track}
+  \par\vspace{2mm}
+  \llmband{Check}{With Claude}{lab skill used \,$\cdot$\, every number and
+    reference verified \,$\cdot$\, no generic look}{}
+  \par\vspace{0.6mm}
+  \begin{takeaway}[filled,colback=rlink,colframe=rlink]
+    Less is definitely more
+  \end{takeaway}
+\end{frame}
+
+\end{document}

@@ -3,8 +3,9 @@
 The matplotlib style of the RingeLab. One import gives every figure the same
 look: the lab palette, one font size, bold lines, large points with a white
 ring and only the left and the bottom axis, in grey. The repository also has
-the lab's [slide and poster templates](#templates-for-slides-and-posters)
-and a [skill for AI tools](#a-skill-for-claude-and-other-ai-tools).
+the lab's [slide and poster templates](#templates-for-slides-and-posters),
+the [presentation guide](templates/ringelab_presentation_guide.pdf) and a
+[skill for AI tools](#a-skill-for-claude-and-other-ai-tools).
 
 <img src="examples/quickstart.png" width="420" alt="Example figure in the lab style">
 
@@ -67,7 +68,9 @@ plt.style.use('ringelab_style.ringelab')
   changes to its emblem; for its official events use the original version
   (the line is in the preamble of the poster).
 
-The folder [templates](templates) has the same files.
+The folder [templates](templates) has the same files, and the
+[presentation guide](templates/ringelab_presentation_guide.pdf) with its
+LaTeX source.
 
 ## A skill for Claude and other AI tools
 

@@ -1,0 +1,5 @@
+# once: add the lab's plugin source
+/plugin marketplace add sringe/ringelab-style
+/plugin install ringelab@ringelab
+# or copy the folder by hand
+cp -r skills/ringelab ~/.claude/skills/

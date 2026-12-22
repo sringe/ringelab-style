@@ -1,0 +1,10 @@
+facet,model,E_ads,std
+(111),vacuum,-0.52,
+(100),vacuum,-0.66,
+(211),vacuum,-0.81,
+(111),implicit,-0.61,
+(100),implicit,-0.78,
+(211),implicit,-0.9,
+(111),explicit,-0.7,0.05
+(100),explicit,-0.92,0.07
+(211),explicit,-1.08,0.06
