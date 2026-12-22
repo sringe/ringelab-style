@@ -1,0 +1,179 @@
+% ---------------------------------------------------------------------------
+%  RingeLab poster template: copy this file to start a new poster.
+%  Compile with:  latexmk -pdf ringelab_poster.tex      (A0 portrait PDF)
+%
+%  The poster is designed on a page one third of A0 and printed at A0: 10 pt
+%  here is 30 pt on paper. Keep the body text at 10 pt or more and nothing
+%  below 8 pt, including the text inside figures.
+%
+%  Structure: the abstract in its box over the full width, then two columns
+%  of sections. Give both columns the same number of sections: they then stand
+%  side by side in rows, with their headings and lines at the same height, and
+%  each row is as high as its taller section. Keep the two sections of a row
+%  about equally long; if the rows are too long, the log says by how much.
+%  Text stands left, its figure right: \postercols[share]{text}{figure}, where
+%  share is the width of the text. Figures come from ringelab_style, with
+%  labels at the curves.
+%
+%  Poster rules
+%    - The title states the one message. A passer-by reads it from 5 m.
+%    - 300 to 800 words in total. Figures carry the poster, text explains.
+%    - Read from top left to bottom right, column by column.
+%    - Labels at the curves, the lab colors, one color per meaning.
+%    - A QR code to the paper, the code or the data.
+% ---------------------------------------------------------------------------
+\documentclass[10pt]{beamer}
+\usetheme[a0,portrait]{ringelabposter}    % a1, a2; landscape; design
+% \setposterku{original}\setposteremblem{whole}   % official KU colors, emblem
+%                                         % upright and complete: for KU events
+% \setpostercolor{grey}                   % headings: grey, ink or black
+% \setpostercolumns{3}                    % default: 2 portrait, 3 landscape
+
+\usepackage[version=4]{mhchem}
+\graphicspath{{figures/}{figures/examples/out/}}
+
+\title{The title states the one message of the poster}
+\author{First Author\textsuperscript{1}, Second Author\textsuperscript{2},
+  Stefan Ringe\textsuperscript{1}}
+\institute[RingeLab $\cdot$ Korea University]{%
+  \textsuperscript{1}RingeLab, Korea University, Seoul, Republic of Korea
+  \quad
+  \textsuperscript{2}Partner institute, City, Country}
+
+% partners and funders, in this order; delete the ones that do not apply.
+% In brackets: height as a share of the row, so that all look equally large
+\posterlogo[0.56]{logo/partners/ibs_logo}
+\posterlogo[0.65]{logo/partners/cmsd_logo}
+\posterlogo{logo/partners/nrf_logo}
+\posterlogo[0.72]{logo/partners/samsung_logo}
+
+\postercontact{firstname@korea.ac.kr}
+\posterthanks{We thank our collaborators for the experimental data.
+  Funded by the National Research Foundation of Korea (grant number) and
+  Samsung Electronics (project number).}
+\posterqr{https://github.com/sringe/ringelab-style}{Scan for paper, code
+  and data}
+
+\begin{document}
+\begin{poster}
+
+\begin{posterabstract}
+  Larger alkali cations speed up CO$_2$ reduction on copper, but why they do
+  so has been debated for decades. We combine density functional theory, a
+  continuum model of the double layer and measured current densities, and find
+  that the cation acts through the electric field at the interface: Cs$^+$
+  raises the field, the field stabilizes *COOH by 0.6\,eV, and the Tafel slope
+  drops from 117 to 68\,mV/dec. Three to five sentences: the question, what you
+  did, the main result with its number, and what follows from it.
+\end{posterabstract}
+
+% ---------------------------------------------------------------------------
+\begin{postercolumn}
+
+  \begin{posterblock}{Introduction}
+    \postercols[0.52]{%
+      The cation of the electrolyte changes the rate of CO$_2$ reduction
+      on copper by an order of magnitude. Why it does so has been debated
+      for decades: the cation could bind the intermediates, buffer the pH
+      or change the electric field at the interface.
+
+      Here we combine simulations and experiments to separate these
+      effects.
+
+      Two to four sentences: why it matters, what was not known.
+    }{%
+      \centering
+      \resizebox{\linewidth}{!}{\begin{tikzpicture}[x=1mm,y=1mm]
+        \rlinterfaceart\end{tikzpicture}}
+      \figcaption{The interface during reaction}
+    }
+  \end{posterblock}
+
+  \begin{posterblock}{Methods}
+    \postersub{Simulations.} Density functional theory gives the energies of
+    the intermediates in a field; a continuum model of the double layer with
+    finite ion sizes gives the field for each cation.
+
+    The rate follows from the activation free energy, which the field $E$
+    shifts through the dipole $\mu$ and polarizability $\alpha$ of the
+    transition state:
+    \begin{align}
+      k &= A \exp\!\left(-\frac{G_\mathrm{a}(E)}{k_\mathrm{B} T}\right)\\
+      G_\mathrm{a}(E) &= G_\mathrm{a}^0 + \mu E + \tfrac{1}{2}\alpha E^2
+    \end{align}
+    \postercols[0.48]{%
+      \postersub{Validation.} The field model reproduces the DFT adsorption
+      energies with a mean absolute error of 0.10\,eV.
+
+      \postersub{Experiments.} Partial current densities on polycrystalline
+      copper in 0.1\,M bicarbonate with five alkali cations, from Li$^+$ to
+      Cs$^+$.
+    }{%
+      \centering\includegraphics[width=\linewidth]{parity.pdf}
+      \figcaption{Model against DFT (synthetic data)}
+    }
+  \end{posterblock}
+
+  \begin{posterblock}{Conclusions}
+    \begin{enumerate}
+      \item \postersub{The cation sets the field.} Larger cations crowd the
+        interface less and raise the field.
+      \item \postersub{The field sets the rate.} It stabilizes *COOH, the
+        first intermediate.
+      \item \postersub{A design rule.} Choose the cation for the field you
+        need.
+    \end{enumerate}
+  \end{posterblock}
+
+\end{postercolumn}
+% ---------------------------------------------------------------------------
+\begin{postercolumn}
+
+  \begin{posterblock}{Results}
+    \postercols[0.39]{%
+      \postersub{C$_2$ products carry the current.} At every potential they
+      take most of it. Both currents rise toward negative potentials, and
+      C$_1$ products appear only below \textminus1\,V.
+
+      The bold sentence states the message, the text explains the figure.
+    }{%
+      \centering\includegraphics[width=\linewidth]{mpl_step5_final.pdf}
+      \figcaption{Partial current densities (synthetic data)}
+    }
+  \end{posterblock}
+
+  \begin{posterblock}{Discussion}
+    \postercols[0.46]{%
+      \postersub{The field stabilizes *COOH.} Its energy drops by 0.6\,eV at
+      \textminus0.6\,V, which removes the first barrier.
+
+      The step from *COOH to *CO is downhill at both potentials.
+    }{%
+      \centering\includegraphics[width=\linewidth]{energy_diagram.pdf}
+      \figcaption{Free energy (synthetic data)}
+    }
+    \vspace{3mm}
+    \postercols[0.46]{%
+      \postersub{Larger cations lower the Tafel slope.} The model gives
+      68\,mV/dec with Cs$^+$, against 117\,mV/dec with Li$^+$.
+
+      The rate-limiting step shifts from the first electron transfer to a
+      later chemical step.
+    }{%
+      \centering\includegraphics[width=\linewidth]{tafel.pdf}
+      \figcaption{Tafel slopes (synthetic data)}
+    }
+  \end{posterblock}
+
+  \begin{posterblock}{References}
+    {\fontsize{8.5}{11}\selectfont
+     [1] S. Ringe \emph{et al.}, Energy Environ.\ Sci.\ \textbf{12}, 3001
+     (2019).\par
+     [2] A. Author \emph{et al.}, Journal \textbf{1}, 1 (2026).\par
+     [3] B. Author \emph{et al.}, Journal \textbf{2}, 10 (2025).\par}
+  \end{posterblock}
+
+\end{postercolumn}
+
+\end{poster}
+\end{document}

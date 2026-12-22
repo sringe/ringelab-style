@@ -1,12 +1,12 @@
 ---
 name: ringelab
-description: House style of the RingeLab (Korea University) for scientific figures, slides and manuscripts. Use it whenever you make, restyle or review a matplotlib figure, build or review a talk or beamer slides, or draft or polish a title, abstract or figure caption for a RingeLab member. It brings the lab's plotting module, color palette, beamer theme, slide template and university logo, and the lab's rules for writing, figures and talks.
+description: House style of the RingeLab (Korea University) for scientific figures, slides, posters and manuscripts. Use it whenever you make, restyle or review a matplotlib figure, build or review a talk, beamer slides or a conference poster, or draft or polish a title, abstract or figure caption for a RingeLab member. It brings the lab's plotting module, color palette, beamer themes, slide and poster templates and university logo, and the lab's rules for writing, figures, talks and posters.
 ---
 
 # RingeLab style
 
 The RingeLab presentation guide in one folder: how the lab writes papers,
-draws figures and builds talks, and the files that make it easy.
+draws figures and builds talks and posters, and the files that make it easy.
 
 ## Four rules that hold for everything
 
@@ -29,7 +29,8 @@ draws figures and builds talks, and the files that make it easy.
 | Task | Read |
 |---|---|
 | a figure or plot in Python, restyling old figures, editing an SVG | [references/figures.md](references/figures.md) |
-| slides, a talk, a poster-like overview, reviewing a deck | [references/slides.md](references/slides.md) |
+| slides, a talk, reviewing a deck | [references/slides.md](references/slides.md) |
+| a conference poster | [references/posters.md](references/posters.md) |
 | a title, an abstract, equations, references, a figure caption | [references/writing.md](references/writing.md) |
 
 ## Files in this skill
@@ -38,10 +39,12 @@ draws figures and builds talks, and the files that make it easy.
 |---|---|
 | `assets/beamerthemeringelab.sty` | the beamer theme (`\usetheme{ringelab}`) |
 | `assets/ringelab_template.tex` | a deck that shows every slide element; start a talk from it |
-| `assets/logo/` | the university emblem as vector PDFs, read by the theme |
-| `assets/figures/mpl_step5_final.pdf` | the one figure the template includes |
+| `assets/beamerthemeringelabposter.sty` | the poster theme (`\usetheme{ringelabposter}`); needs the beamer theme next to it |
+| `assets/ringelab_poster.tex` | an A0 poster; start a poster from it |
+| `assets/logo/` | the university emblem as vector PDFs, read by the themes, and partner logos |
+| `assets/figures/` | the example figures of the two templates (synthetic data) |
 | `assets/ringelab.mplstyle` | the matplotlib style alone, if the module cannot be installed |
-| `scripts/check_deck.py` | compiles a deck, lists overfull boxes and renders every page as PNG |
+| `scripts/check_deck.py` | compiles a deck or poster, lists overfull boxes and renders every page as PNG |
 
 ## Palette
 

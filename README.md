@@ -2,7 +2,9 @@
 
 The matplotlib style of the RingeLab. One import gives every figure the same
 look: the lab palette, one font size, bold lines, large points with a white
-ring and only the left and the bottom axis, in grey.
+ring and only the left and the bottom axis, in grey. The repository also has
+the lab's [slide and poster templates](#templates-for-slides-and-posters)
+and a [skill for AI tools](#a-skill-for-claude-and-other-ai-tools).
 
 <img src="examples/quickstart.png" width="420" alt="Example figure in the lab style">
 
@@ -47,12 +49,33 @@ import matplotlib.pyplot as plt
 plt.style.use('ringelab_style.ringelab')
 ```
 
+## Templates for slides and posters
+
+| | Download | Look at it |
+|---|---|---|
+| Slides, 16:9 | [ringelab-slides.zip](https://github.com/sringe/ringelab-style/raw/main/ringelab-slides.zip) | [PDF](templates/ringelab_template.pdf) |
+| Poster, A0 portrait | [ringelab-poster.zip](https://github.com/sringe/ringelab-style/raw/main/ringelab-poster.zip) | [PDF](templates/ringelab_poster.pdf), [PDF without IBS and CMSD](templates/ringelab_poster_without_ibs_cmsd.pdf) |
+
+- **On your computer:** unzip, then `latexmk -pdf ringelab_template.tex` or
+  `latexmk -pdf ringelab_poster.tex` (pdfLaTeX, a full TeX Live or MacTeX).
+- **On Overleaf:** New Project, Upload Project, choose the zip.
+- Keep the `.sty` files and the folder `logo/` next to your `.tex` file.
+- The text, numbers and figures in the templates are examples with synthetic
+  data. Replace all of them.
+- The logos belong to their owners. On a poster, keep only the logos of the
+  partners and funders of the work shown. Korea University does not allow
+  changes to its emblem; for its official events use the original version
+  (the line is in the preamble of the poster).
+
+The folder [templates](templates) has the same files.
+
 ## A skill for Claude and other AI tools
 
 [skills/ringelab](skills/ringelab) is an Agent Skill: the lab's rules for
-writing, figures and talks, this module, the beamer theme, the slide
-template and the university emblem in one folder. With it installed, an AI
-assistant makes figures and slides in the lab style without long prompts.
+writing, figures, talks and posters, this module, the beamer themes, the
+slide and poster templates and the university emblem in one folder. With it
+installed, an AI assistant makes figures, slides and posters in the lab style
+without long prompts.
 
 | Tool | Install |
 |---|---|
@@ -60,8 +83,8 @@ assistant makes figures and slides in the lab style without long prompts.
 | Claude app | upload [ringelab-skill.zip](ringelab-skill.zip) as a skill (code execution must be on) |
 | Codex, GitHub Copilot and other agents that read `SKILL.md` | copy `skills/ringelab` to `~/.agents/skills/` |
 
-The assistant uses the skill by itself when a task is about figures, slides
-or a manuscript. In Claude Code you can also call it by name: `/ringelab`,
+The assistant uses the skill by itself when a task is about figures, slides,
+a poster or a manuscript. In Claude Code you can also call it by name: `/ringelab`,
 or `/ringelab:ringelab` when it came as a plugin.
 
 ## Labels next to the lines

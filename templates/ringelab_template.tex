@@ -1,0 +1,200 @@
+% ---------------------------------------------------------------------------
+%  RingeLab slide template: copy this file to start a new talk.
+%  Compile with:  latexmk -pdf ringelab_template.tex
+% ---------------------------------------------------------------------------
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{ringelab}
+
+\usepackage[version=4]{mhchem}
+\graphicspath{{figures/}}
+
+\title{Your title states the one message of the talk}
+\subtitle{Optional subtitle: method, system or occasion}
+\author{Your Name}
+\institute{RingeLab $\cdot$ Korea University}
+\date{Conference or group meeting, Month Year}
+
+\begin{document}
+
+\titleframe
+
+% --- every slide uses the grey accent; \setaccentcycle{copper,teal,plum} in
+%     the preamble would give each section its own color --------------------
+\begin{frame}{The master slide in one picture}
+  \slideref{Author \emph{et al.}, Journal \textbf{1}, 1 (2026)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{heading}}{Title on a grey rule}
+          {The title states the message. The emblem stands at the end of
+           the rule.}
+        \iconitem{\faIcon{palette}}{Grey frame, color for content}
+          {Icons, headings and section slides are grey. Copper, teal and
+           plum are kept for figures and symbols.}
+        \iconitem{\faIcon{book}}{Footer: lab, reference, section}
+          {Small bars show where the talk is; only the current section is
+           named.}
+        \iconitem{\faIcon{font}}{10 pt on a 160 mm slide}
+          {The same on screen as 21 pt in PowerPoint.}
+        \iconitem{\faIcon{university}}{Emblem in ink on pale copper}
+          {\code{\textbackslash setlogocolor\{original\}} gives the official
+           colors.}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{panel}[icon=\faIcon{quote-right}]{A reference per slide}
+        \code{\textbackslash slideref\{...\}} inside a frame puts the
+        source of a result next to the page number, as below.
+      \end{panel}
+      \begin{takeaway}
+        One message per slide
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section[Text]{Text and lists}
+\sectionframe[\faIcon{align-left}]{Building blocks for words: lists, panels and
+  the outcome pill.}{}
+
+\begin{frame}{Icon lists carry the main points}
+  \framesubtitle{A subtitle is possible, but most slides are better off without one}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{bullseye}}{A bold heading per point}
+          {One grey line of explanation underneath.}
+        \iconitem{\faIcon{layer-group}}{Build slides up step by step}
+          {\code{\textbackslash iconitem<2->} reveals an item later.}
+        \iconitem{\faIcon{list-ol}}{Numbers instead of icons}
+          {Use \code{\textbackslash numitem} for sequences.}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      Ordinary lists work as well:
+      \begin{itemize}
+        \item first level
+        \begin{itemize}
+          \item second level, in grey
+        \end{itemize}
+        \item \alert{alerted text} is bold
+      \end{itemize}
+      \begin{enumerate}
+        \item numbered items
+        \item use the circles of the figure
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Boxes: panel, dashed example, do and don't}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{panel}[icon=\faIcon{flask}]{Panel with icon}
+        Grey background, accent heading. For side notes and benchmarks.
+      \end{panel}
+      \begin{dashedbox}
+        \emph{Dashed box:} for quoted examples, such as a title or an
+        abstract that the slide discusses.
+      \end{dashedbox}
+      \begin{block}{Beamer block}
+        \code{block}, \code{alertblock} and \code{exampleblock} are styled, too.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{dontbox}
+        \textbf{Don't} write full sentences that you then read aloud.
+      \end{dontbox}
+      \begin{dobox}
+        \textbf{Do} keep a few words and say the rest.
+      \end{dobox}
+      \kicker{Outcome}
+      \begin{takeaway}
+        Outlined pill for the take-home message
+      \end{takeaway}
+      \begin{takeaway}[filled]
+        Filled pill for the final conclusion
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section[Figures]{Figures and code}
+\sectionframe[\faIcon{chart-line}]{Figures get the space. Captions are short
+  and italic.}{}
+
+\begin{frame}{Figures: one result, labeled directly}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.42\textwidth}
+      \begin{iconlist}
+        \iconitem{\faIcon{image}}{Vector graphics}{PDF from matplotlib.}
+        \iconitem{\faIcon{tag}}{Labels at the curves}{No legend box.}
+        \iconitem{\faIcon{palette}}{Lab colors}{\code{ringelab\_style}}
+      \end{iconlist}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[height=47mm]{mpl_step5_final.pdf}\par\vspace{-2.2mm}
+      \figcaption{C$_2$ products carry most of the current at every potential}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Code: grey panel, palette colors}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+\begin{pycode}[codetag=python]
+import ringelab_style as rl
+
+rl.use()                 # the lab style
+fig, ax = rl.figure()
+# physical quantities in italics
+ax.set_xlabel(r'$U$ (V vs. SHE)')
+rl.save(fig, 'figure')   # PDF and PNG
+\end{pycode}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}
+        \item Frames with code need the \code{[fragile]} option.
+        \item Keywords are plum, strings copper, comments teal.
+        \item Show only the lines that you talk about.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section[Equations]{Equations and color}
+\sectionframe[\faIcon{square-root-alt}]{Serif maths next to sans-serif text, as in
+  the lab figures.}{}
+
+\begin{frame}{Color ties symbols to words}
+  The electron density {\color{rlcoppertext}$\rho$} follows from the
+  Kohn--Sham orbitals {\color{rltealtext}$\varphi_i$}:
+  \[
+    {\color{rlcoppertext}\rho(\mathbf{r})}
+      = \sum_i f_i\,\bigl|{\color{rltealtext}\varphi_i(\mathbf{r})}\bigr|^2
+  \]
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item Physical quantities are italic: $\rho$, $E$, $U$, $G$.
+        \item Labels are upright: $\rho_\mathrm{el}$, $G_\mathrm{a}$.
+        \item Chemistry with \code{mhchem}: \ce{CO2 + 2 H+ + 2 e- -> CO + H2O}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{tintpanel}{Palette}
+        \pill[copper]{copper} \pill[teal]{teal} \pill[plum]{plum}
+        \pill[blue]{blue} \pill[amber]{amber} \pill[grey]{grey}\par
+        \vspace{1.5mm}
+        \opill[copper]{outlined} \circnum[teal]{1} \circnum[plum]{2}
+        \iconcircle[blue]{\faIcon{atom}} \iconring[amber]{\faIcon{bolt}}
+      \end{tintpanel}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}

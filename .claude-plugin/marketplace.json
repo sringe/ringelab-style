@@ -4,13 +4,13 @@
     "name": "RingeLab"
   },
   "metadata": {
-    "description": "The RingeLab style for figures, slides and manuscripts",
-    "version": "1.0.0"
+    "description": "The RingeLab style for figures, slides, posters and manuscripts",
+    "version": "1.1.0"
   },
   "plugins": [
     {
       "name": "ringelab",
-      "description": "House style of the RingeLab: plotting module, palette, beamer theme, slide template and the lab's rules for writing, figures and talks",
+      "description": "House style of the RingeLab: plotting module, palette, beamer themes, slide and poster templates and the lab's rules for writing, figures, talks and posters",
       "source": "./",
       "strict": false,
       "skills": [

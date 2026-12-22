@@ -1,0 +1,543 @@
+%% ---------------------------------------------------------------------------
+%%  beamerthemeringelabposter.sty  --  RingeLab poster theme
+%%
+%%  Usage:   \documentclass[10pt]{beamer}
+%%           \usetheme[a0,portrait]{ringelabposter}
+%%
+%%  Options: a0 (default), a1, a2  the printed size
+%%           portrait (default), landscape
+%%           design                 no resizing: keep the design page
+%%
+%%  The poster is laid out on a page one third the size of A0 (280 x 396 mm)
+%%  with the sizes of the slide theme, and pgfpages scales the finished page
+%%  to the printed size. On A0 the 10 pt body text of the slides becomes
+%%  30 pt, a section heading 48 pt and the title 90 pt. Colours, pills,
+%%  equations and figure macros of the slide theme work unchanged.
+%%
+%%  Layout: the title in muted KU crimson on a band in the beige of the
+%%  university emblem, which lies back at its right end, larger than the band
+%%  and cut off by it; the abstract in the same crimson, in a white box with a
+%%  soft shadow and the same outer edges as the band; columns of sections,
+%%  each opened by a rounded square and a heading in capitals and set apart by
+%%  a short line in the middle of the column; a footer with the lab name,
+%%  contact, partner logos, acknowledgements and a QR code. With the same
+%%  number of sections in every column, the sections stand side by side in
+%%  rows. Settings: \setpostercolor, \setposterku, \setposteremblem,
+%%  \setposteralign, \setpostercolumns.
+%% ---------------------------------------------------------------------------
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeringelabposter}[2026/12/22 v1.0 RingeLab poster theme]
+
+\mode<presentation>
+
+\newif\ifrlp@landscape
+\def\rlp@paper{a0}
+\DeclareOptionBeamer{a0}{\def\rlp@paper{a0}}
+\DeclareOptionBeamer{a1}{\def\rlp@paper{a1}}
+\DeclareOptionBeamer{a2}{\def\rlp@paper{a2}}
+\DeclareOptionBeamer{design}{\def\rlp@paper{}}
+\DeclareOptionBeamer{portrait}{\rlp@landscapefalse}
+\DeclareOptionBeamer{landscape}{\rlp@landscapetrue}
+\ProcessOptionsBeamer
+
+%% --- the design page: A0 / 3 ---------------------------------------------
+\ifrlp@landscape
+  \geometry{paperwidth=396.33mm,paperheight=280.33mm}
+\else
+  \geometry{paperwidth=280.33mm,paperheight=396.33mm}
+\fi
+\usetheme{ringelab}
+\RequirePackage{qrcode}
+
+\ifx\rlp@paper\@empty\else
+  \RequirePackage{pgfpages}
+  \edef\rlp@tmp{\noexpand\pgfpagesuselayout{resize to}%
+    [\rlp@paper paper\ifrlp@landscape,landscape\fi]}
+  \rlp@tmp
+\fi
+
+%% --- colours ---------------------------------------------------------------
+%  \setpostercolor{beige}  headings and their squares in a darker shade of the
+%                          header beige (default), lines in the header beige;
+%                          the header beige itself is too pale for text on
+%                          white (contrast 1.6, the darker shade 3.6)
+%  \setpostercolor{grey}   squares, lines and headings in grey
+%  \setpostercolor{ink}    the same in dark grey, the text too
+%  \setpostercolor{black}  the same in black, the text too
+\definecolor{rlkubeige}{HTML}{D6CABC}
+\definecolor{rlp@beige@head}{HTML}{9B8264}
+\colorlet{rlp@beige@line}{rlkubeige}
+\definecolor{rlp@beige@text}{HTML}{465350}
+\definecolor{rlp@grey@head}{HTML}{787878}
+\colorlet{rlp@grey@line}{rlp@grey@head}
+\colorlet{rlp@grey@text}{rlp@beige@text}
+\definecolor{rlp@ink@head}{HTML}{393939}
+\colorlet{rlp@ink@line}{rlp@ink@head}
+\colorlet{rlp@ink@text}{rlp@ink@head}
+\colorlet{rlp@black@head}{black}
+\colorlet{rlp@black@line}{black}
+\colorlet{rlp@black@text}{black}
+\newcommand\setpostercolor[1]{\colorlet{rlphead}{rlp@#1@head}%
+  \colorlet{rlpline}{rlp@#1@line}\colorlet{rlink}{rlp@#1@text}}
+\setpostercolor{beige}
+%  the crimson of the title, the emblem and the abstract:
+%  \setposterku{muted}     KU crimson with a third of its saturation (default)
+%  \setposterku{original}  the official 8B0029. For KU events: the university
+%                          does not allow other colours or changes of the
+%                          emblem; use it with \setposteremblem{whole}
+%  Every colour needs its emblem (logo/make_logos.py: kumuted, original).
+\definecolor{rlkumuted}{HTML}{823D4D}
+\definecolor{rlkuoriginal}{HTML}{8B0029}
+\def\rlp@logo@muted{kumuted}
+\def\rlp@logo@original{original}
+\newcommand\setposterku[1]{\colorlet{rlku}{rlku#1}%
+  \edef\rlp@ku{\csname rlp@logo@#1\endcsname}}
+\setposterku{muted}
+\setbeamercolor{normal text}{fg=rlink}
+\setbeamertemplate{itemize item}{%
+  \tikz[baseline=-0.55ex]\fill[rlink] (0,0) circle[radius=0.7mm];}
+
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+
+%% --- sizes (design page; multiply by 3 for A0) -----------------------------
+%  \newdimen, not \newlength: after "\skip=\dimexpr..\relax" TeX reads on for
+%  "plus" and runs a following \ifdim before the new value is stored
+\newdimen\rlp@margin    \setlength\rlp@margin{14mm}
+\newdimen\rlp@gap       \setlength\rlp@gap{12mm}       % between columns
+\newdimen\rlp@secgap    \setlength\rlp@secgap{15mm}    % between sections
+\newdimen\rlp@pad       \setlength\rlp@pad{5mm}        % band and abstract box
+                                                       % reach into the margins
+\newdimen\rlp@textw     \setlength\rlp@textw{\dimexpr\paperwidth-2\rlp@margin\relax}
+\newdimen\rlp@logoheight\setlength\rlp@logoheight{30mm}
+\newdimen\rlp@colw
+\newdimen\rlp@w
+\newdimen\rlp@bodyheight
+\newdimen\rlp@used
+\newdimen\rlp@extra
+\newdimen\rlp@H
+\def\rlp@foot{18}        % footer height, mm
+\def\rlp@headgap{7}      % header to body, mm
+\def\rlp@footgap{8}      % body to footer, mm
+\def\rlp@msggap{7}       % header or abstract to body, mm (the abstract sets 12)
+\newcount\rlp@ncols
+\newcommand\setpostercolumns[1]{\rlp@ncols=#1\relax}
+\ifrlp@landscape \setpostercolumns{3}\else \setpostercolumns{2}\fi
+\pgfmathsetmacro\rlpM{\rlp@margin/1mm}
+\pgfmathsetmacro\rlp@headup{\rlp@pad/1mm}   % band into the top margin, mm
+
+\setbeamerfont{poster title}{size=\fontsize{30}{35}\selectfont,series=\bfseries}
+\setbeamerfont{poster author}{size=\fontsize{13}{16.5}\selectfont,series=\mdseries}
+\setbeamerfont{poster institute}{size=\fontsize{10}{13}\selectfont,series=\mdseries}
+\setbeamerfont{poster block title}{size=\fontsize{16}{19}\selectfont,series=\bfseries}
+\newcommand\rlp@bodyfont{\fontsize{10.5}{14}\selectfont}
+\newcommand\rlp@smallfont{\fontsize{8.5}{11}\selectfont}
+
+%  the slide elements, a little larger for reading at a distance
+\renewcommand\figcaption[1]{{\par\vspace{1mm}\centering
+  \fontsize{9.5}{12}\selectfont\itshape\color{rlink}#1\par}}
+
+%  lists: plain bold numbers instead of the numbered circles of the slides
+\setbeamertemplate{enumerate item}{{\bfseries\color{rlink}\insertenumlabel.}}
+%  \postersub{Subheading}: a bold run-in heading inside a section
+\newcommand\postersub[1]{{\bfseries\color{rlink}#1}\enspace}
+
+%  \postercols[share]{left}{right}: two parts side by side with their tops
+%  aligned, e.g. text and a figure or two figures; share is the width of the
+%  left part as a fraction of the line (default: half)
+\newcommand\postercols[3][0.485]{%
+  \par\noindent
+  \begin{minipage}[t]{#1\linewidth}\vspace{0pt}\raggedright
+    \parskip=1.8mm\relax #2\par\end{minipage}\hfill
+  \begin{minipage}[t]{\dimexpr\linewidth-#1\linewidth-4mm\relax}\vspace{0pt}%
+    \raggedright\parskip=1.8mm\relax #3\par\end{minipage}\par\vspace{1.2mm}}
+
+%  \dotitem{text}: a bullet line with a hanging indent, for short lists
+\providecommand\dotitem[1]{{\hangindent=3.6mm\hangafter=1\noindent
+  \makebox[3.6mm][l]{\tikz[baseline=-0.55ex]\fill[rlink] (0,0)
+    circle[radius=0.7mm];}#1\par}}
+
+%% --- sections ---------------------------------------------------------------
+%  \setposteralign{rows}      sections side by side in rows (default); needs
+%                             the same number of sections in every column
+%  \setposteralign{columns}   every column on its own
+\newif\ifrlp@rows \rlp@rowstrue
+\newcommand\setposteralign[1]{\def\rlp@tmpa{#1}\def\rlp@tmpb{rows}%
+  \ifx\rlp@tmpa\rlp@tmpb \rlp@rowstrue\else\rlp@rowsfalse\fi}
+%  between two sections: a short line with round ends in the middle of the
+%  column; its length as a share of the column width, and its thickness
+\def\rlp@barshare{0.78}
+\newdimen\rlp@barline  \setlength\rlp@barline{0.9mm}
+\newcommand\rlp@sectsep{\nointerlineskip
+  \hbox to\rlp@w{\hfil
+    \tikz\draw[rlpline,line width=\rlp@barline,line cap=round]
+      (0,0) -- (\rlp@barshare\rlp@w,0);\hfil}}
+%  recorded while the columns are set, for column n and its section i:
+%  rlp@cw@n (width), rlp@cn@n (number of sections), box rlp@cell@n@i
+\newcount\rlp@colno
+\newcount\rlp@c
+
+%% --- partner logos ---------------------------------------------------------
+%  \posterlogo[share]{file}   a partner logo, in a row in the footer, in the
+%                      order given; share is its height as a share of the row
+%                      (default 1; about 0.7 for a wide word mark). The row
+%                      shrinks when it is too wide. A vector PDF prints sharp,
+%                      a bitmap needs 400 px in height
+\def\rlp@partners{}
+\newcommand\posterlogo[2][1]{\g@addto@macro\rlp@partners{\rlp@onelogo{#1}{#2}}}
+\newdimen\rlp@partnerh  \setlength\rlp@partnerh{11mm}
+\newsavebox\rlp@partnerbox
+\newcommand\rlp@partnerrow{%
+  \sbox\rlp@partnerbox{\def\rlp@sep{}%
+    \def\rlp@onelogo##1##2{\rlp@sep
+      \raisebox{-0.5\height}{\includegraphics[height=##1\rlp@partnerh]{##2}}%
+      \def\rlp@sep{\hspace{7mm}}}%
+    \rlp@partners}}
+
+%% --- header, abstract, footer: the content --------------------------------
+%  \title, \author and \institute[short]{long} as for slides; the short
+%  institute is the lab name in the footer.
+\def\rlp@contact{}  \newcommand\postercontact[1]{\def\rlp@contact{#1}}
+\def\rlp@thanks{}   \newcommand\posterthanks[1]{\def\rlp@thanks{#1}}
+\def\rlp@qr{}       \def\rlp@qrlabel{}
+\newcommand\posterqr[2]{\def\rlp@qr{#1}\def\rlp@qrlabel{#2}}
+
+\newsavebox\rlp@headbox
+\newsavebox\rlp@absframe
+\newsavebox\rlp@body
+\newsavebox\rlp@colbox
+\newsavebox\rlp@logobox
+\newsavebox\rlp@headpar
+\newif\ifrlp@firstcol
+\newif\ifrlp@laidout
+%  the sections of one column wait in these boxes until the column is full
+\newcount\rlp@nblk
+\newcount\rlp@i
+\@tempcnta=\z@
+\loop\ifnum\@tempcnta<20
+  \advance\@tempcnta\@ne
+  \expandafter\newsavebox\csname rlp@blk@\the\@tempcnta\endcsname
+\repeat
+
+%  the emblem in the header band:
+%  \setposteremblem{lying}   lying back as on a table, in perspective, larger
+%                            than the band and cut off by it (default)
+%  \setposteremblem{whole}   upright and complete
+\def\rlp@word@lying{lying}
+\newcommand\setposteremblem[1]{\def\rlp@emblem{#1}}
+\setposteremblem{lying}
+%  The lying emblem is ku_emblem_<colour>_lying.pdf (logo/make_logos.py).
+%  Height, centre from the right end and centre from the middle of the band,
+%  in mm, for a title of one line; the emblem then reaches \rlp@emleft mm into
+%  the band. In a higher band it grows with the band and its left edge stays.
+\def\rlp@emheight{43}
+\def\rlp@emx{-12.66}
+\def\rlp@emy{-1}
+\def\rlp@emleft{42}
+\newdimen\rlp@bandpad  \setlength\rlp@bandpad{4.5mm}   % above and below
+\newcommand\rlp@makeheader{%
+  \rlp@w=\rlp@textw
+  \ifx\rlp@emblem\rlp@word@lying
+    \sbox\rlp@logobox{%
+      \rllogo[\rlp@emheight mm][\rlp@ku\string_lying]{emblem}}%
+    \advance\rlp@w\dimexpr\rlp@pad-\rlp@emleft mm-3mm\relax
+  \else
+    \sbox\rlp@logobox{\rllogo[\rlp@logoheight][\rlp@ku]{emblem}}%
+    \advance\rlp@w\dimexpr-\wd\rlp@logobox-10mm\relax
+  \fi
+  \setbox\rlp@headpar\hbox{%
+    \begin{minipage}[t]{\rlp@w}%
+      \raggedright
+      {\usebeamerfont{poster title}\color{rlku}\inserttitle\par}%
+      \vspace{3.6mm}%
+      {\usebeamerfont{poster author}\color{rlink}\insertauthor\par}%
+      \vspace{1.2mm}%
+      {\usebeamerfont{poster institute}\color{rlink}\insertinstitute\par}%
+    \end{minipage}}%
+  \rlp@H=\dimexpr\ht\rlp@headpar+\dp\rlp@headpar\relax
+  \ifdim\rlp@H<\rlp@logoheight \rlp@H=\rlp@logoheight \fi
+  \pgfmathsetmacro\rlp@emscale
+    {(\rlp@H+2*\rlp@bandpad)/(\rlp@logoheight+2*\rlp@bandpad)}%
+  \pgfmathsetmacro\rlp@emX{-\rlp@emleft+\rlp@emscale*(\rlp@emleft+\rlp@emx)}%
+  \pgfmathsetmacro\rlp@emY{\rlp@emscale*\rlp@emy}%
+  \global\setbox\rlp@headbox\vbox{\hbox to\rlp@textw{\hss
+    \begin{tikzpicture}
+      \path[use as bounding box] (-\rlp@pad,\rlp@bandpad)
+        rectangle (\rlp@textw+\rlp@pad,-\rlp@H-\rlp@bandpad);
+      \fill[rlkubeige,rounded corners=4mm] (-\rlp@pad,\rlp@bandpad)
+        rectangle (\rlp@textw+\rlp@pad,-\rlp@H-\rlp@bandpad);
+      \ifx\rlp@emblem\rlp@word@lying
+        \begin{scope}
+          \clip[rounded corners=4mm] (-\rlp@pad,\rlp@bandpad)
+            rectangle (\rlp@textw+\rlp@pad,-\rlp@H-\rlp@bandpad);
+          \node[inner sep=0pt,scale=\rlp@emscale]
+            at (\rlp@textw+\rlp@pad+\rlp@emX mm,-0.5\rlp@H+\rlp@emY mm)
+            {\usebox\rlp@logobox};
+        \end{scope}
+      \else
+        \node[anchor=east,inner sep=0pt] at (\rlp@textw,-0.5\rlp@H)
+          {\usebox\rlp@logobox};
+      \fi
+      \node[anchor=west,inner sep=0pt] at (0,-0.5\rlp@H) {\box\rlp@headpar};
+    \end{tikzpicture}\hss}}}
+
+%  \begin{posterabstract}[Heading] ... \end{posterabstract}: the abstract over
+%  all columns, in a white box with a soft shadow. Its text starts at the left
+%  edge of the columns; the box reaches \rlp@pad into the margins. Put it
+%  before the first column.
+\newsavebox\rlp@absbox
+%  the shadow: thin layers from wide to narrow, plain vector shapes that every
+%  viewer and printer draws alike; #1 = its size, #2 = offset right and down
+\newcommand\rlp@shadow[2]{%
+  \foreach \k in {0,...,23}{%
+    \pgfmathsetlengthmacro\e{#1*(1-2*\k/23)}%
+    \pgfmathsetlengthmacro\r{max(4mm+\e,1mm)}%
+    \fill[black,opacity=0.028,rounded corners=\r]
+      (-\rlp@pad-\e+#2,\rlp@pad+\e-#2)
+      rectangle (\rlp@textw+\rlp@pad+\e+#2,-\rlp@H-\rlp@pad-\e-#2);}}
+\newenvironment{posterabstract}[1][Abstract]{%
+  \global\setbox\rlp@absbox\hbox\bgroup
+  \begin{minipage}[t]{\rlp@textw}%
+    \rlp@bodyfont\raggedright\parskip=1.8mm\relax
+    \rlp@heading{rlku}{rlku}{#1}%
+    \color{rlku}\ignorespaces}
+  {\par\end{minipage}\egroup
+  \gdef\rlp@msggap{12}%
+  \global\setbox\rlp@absframe\vbox{\hbox to\rlp@textw{\hss
+    \begin{tikzpicture}
+      \rlp@H=\dimexpr\ht\rlp@absbox+\dp\rlp@absbox\relax
+      \path[use as bounding box] (-\rlp@pad,\rlp@pad)
+        rectangle (\rlp@textw+\rlp@pad,-\rlp@H-\rlp@pad);
+      \rlp@shadow{2.6mm}{1.2mm}%
+      \fill[white,rounded corners=4mm]
+        (-\rlp@pad,\rlp@pad) rectangle (\rlp@textw+\rlp@pad,-\rlp@H-\rlp@pad);
+      \node[anchor=north west,inner sep=0pt] at (0,0) {\box\rlp@absbox};
+    \end{tikzpicture}\hss}}}
+
+%  body geometry, from the header and the abstract
+\newcommand\rlp@layout{%
+  \ifrlp@laidout\else
+    \global\rlp@laidouttrue
+    % positions from the top of the page, in mm
+    \pgfmathsetmacro\rlp@msgh{(\ht\rlp@absframe+\dp\rlp@absframe)/1mm}%
+    \pgfmathsetmacro\rlp@msgtop{\rlpM-\rlp@headup+(\ht\rlp@headbox+\dp\rlp@headbox)/1mm
+      +\rlp@headgap}%
+    \xdef\rlp@msgtop{\rlp@msgtop}%
+    \pgfmathsetmacro\rlp@bodytop{\rlp@msgtop+(\rlp@msgh>0 ? \rlp@msgh+\rlp@msggap : 0)}%
+    \xdef\rlp@bodytop{\rlp@bodytop}%
+    \global\rlp@bodyheight=\dimexpr\paperheight-\rlp@bodytop mm-\rlp@footgap mm
+      -\rlp@foot mm-\rlp@margin\relax
+    \global\rlp@colw=\dimexpr(\rlp@textw-\rlp@gap*(\rlp@ncols-1))/\rlp@ncols\relax
+  \fi}
+
+%% --- the poster environment --------------------------------------------------
+%  \begin{poster}
+%    \begin{posterabstract} ... \end{posterabstract} % optional
+%    \begin{postercolumn} ... \end{postercolumn}
+%    \begin{postercolumn}[2] ... \end{postercolumn}   % spans two columns
+%  \end{poster}
+\newenvironment{poster}{%
+  \begin{frame}[plain,environment=poster]
+  \rlp@makeheader
+  \global\setbox\rlp@absframe\box\voidb@x
+  \global\setbox\rlp@body\hbox{}%
+  \global\rlp@colno=\z@
+  \global\rlp@firstcoltrue
+  \global\rlp@laidoutfalse}
+  {\end{frame}}
+
+%  the heading of a section: a rounded square as tall as the capitals, then
+%  the heading in capitals; #1 = colour of the square, #2 = colour of the
+%  heading, #3 = heading
+\newcommand\rlp@heading[3]{%
+  {\usebeamerfont{poster block title}\noindent
+   \rlp@H=\fontcharht\font`\H
+   \tikz[baseline=0pt]\fill[#1,rounded corners=0.17\rlp@H]
+     (0,0) rectangle (\rlp@H,\rlp@H);%
+   \hskip 0.42em
+   \color{#2}% not inside the box, where it would drop the first line
+   \parbox[t]{\dimexpr\linewidth-\rlp@H-0.42em\relax}{\raggedright
+     \rule{0pt}{1.05\rlp@H}\MakeUppercase{#3}}\par}% all headings equally high
+  \nointerlineskip\vskip 2.9mm}
+
+%  \begin{posterblock}{Heading} ... \end{posterblock}: one section
+\newenvironment{posterblock}[1]{%
+  \global\advance\rlp@nblk\@ne
+  \global\setbox\csname rlp@blk@\the\rlp@nblk\endcsname\hbox\bgroup
+  \begin{minipage}[t]{\rlp@w}%
+    \rlp@bodyfont\color{rlink}\raggedright\parskip=1.8mm\relax
+    \rlp@heading{rlphead}{rlphead}{#1}%
+    \ignorespaces}
+  {\par\end{minipage}\egroup}
+
+\newenvironment{postercolumn}[1][1]{%
+  \rlp@layout
+  \rlp@w=\dimexpr\rlp@colw*#1+\rlp@gap*(#1-1)\relax
+  \global\rlp@nblk=\z@
+  \ignorespaces}
+{%
+  % measure the sections and share the height left over between the gaps
+  \rlp@used=\z@
+  \rlp@i=\z@
+  \loop\ifnum\rlp@i<\rlp@nblk
+    \advance\rlp@i\@ne
+    \expandafter\let\expandafter\rlp@b\csname rlp@blk@\the\rlp@i\endcsname
+    \advance\rlp@used by\dimexpr\ht\rlp@b+\dp\rlp@b\relax
+    \ifnum\rlp@i>\@ne \advance\rlp@used\rlp@secgap \fi
+  \repeat
+  \rlp@extra=\dimexpr\rlp@bodyheight-\rlp@used\relax
+  \ifdim\rlp@extra<\z@
+    \PackageWarning{beamerthemeringelabposter}{Column too long by
+      \the\dimexpr-\rlp@extra\relax: shorten it}%
+  \fi
+  \rlp@setgap
+  \global\setbox\rlp@colbox\vbox to\rlp@bodyheight{\hsize\rlp@w
+    \rlp@i=\z@
+    \loop\ifnum\rlp@i<\rlp@nblk
+      \advance\rlp@i\@ne
+      \ifnum\rlp@i>\@ne
+        \vskip\dimexpr(\rlp@secgap+\rlp@extra)/2\relax
+        \rlp@sectsep
+        \vskip\dimexpr(\rlp@secgap+\rlp@extra)/2\relax
+      \fi
+      \nointerlineskip
+      \expandafter\copy\csname rlp@blk@\the\rlp@i\endcsname
+    \repeat
+    \vss}%
+  % record the column and its sections
+  \global\advance\rlp@colno\@ne
+  \expandafter\xdef\csname rlp@cw@\the\rlp@colno\endcsname{\the\rlp@w}%
+  \expandafter\xdef\csname rlp@cn@\the\rlp@colno\endcsname{\the\rlp@nblk}%
+  \rlp@i=\z@
+  \loop\ifnum\rlp@i<\rlp@nblk
+    \advance\rlp@i\@ne
+    \edef\rlp@tmp{rlp@cell@\the\rlp@colno @\the\rlp@i}%
+    \ifcsname\rlp@tmp\endcsname\else
+      \expandafter\newbox\csname\rlp@tmp\endcsname \fi
+    \global\setbox\csname\rlp@tmp\endcsname
+      \copy\csname rlp@blk@\the\rlp@i\endcsname
+  \repeat
+  \global\setbox\rlp@body\hbox{\unhbox\rlp@body
+    \ifrlp@firstcol\else\hskip\rlp@gap\fi\hbox to\rlp@w{\box\rlp@colbox\hss}}%
+  \global\rlp@firstcolfalse
+  \ifrlp@rows\ifnum\rlp@colno>\@ne \rlp@alignrows \fi\fi}
+
+%  \rlp@extra: from the height left over to the change of every gap. With more
+%  room a gap grows to at most twice its size, the rest stays at the bottom;
+%  with too little the gaps give way first, down to half.
+\newcommand\rlp@setgap{%
+  \ifnum\rlp@nblk>\@ne
+    \rlp@extra=\dimexpr\rlp@extra/(\rlp@nblk-1)\relax \fi
+  \ifdim\rlp@extra>\rlp@secgap \rlp@extra=\rlp@secgap \fi
+  \ifdim\rlp@extra<-0.5\rlp@secgap \rlp@extra=-0.5\rlp@secgap \fi}
+
+%  Sections in rows. When all columns have the same number of sections, the
+%  first sections stand side by side, then the second ones, and so on: each
+%  row is as high as its taller section, so that the headings and the lines
+%  between the sections stand at the same height in all columns. Columns with
+%  different numbers of sections keep their own heights.
+\newcommand\rlp@alignrows{%
+  \@tempswatrue
+  \rlp@c=\z@
+  \@whilenum\rlp@c<\rlp@colno\do{\advance\rlp@c\@ne
+    \ifnum\csname rlp@cn@\the\rlp@c\endcsname=\rlp@nblk\else\@tempswafalse\fi}%
+  \if@tempswa \rlp@setrows \fi}
+\newcommand\rlp@setrows{%
+  \rlp@used=\z@
+  \rlp@i=\z@
+  \@whilenum\rlp@i<\rlp@nblk\do{\advance\rlp@i\@ne
+    \rlp@H=\z@
+    \rlp@c=\z@
+    \@whilenum\rlp@c<\rlp@colno\do{\advance\rlp@c\@ne
+      \expandafter\let\expandafter\rlp@b
+        \csname rlp@cell@\the\rlp@c @\the\rlp@i\endcsname
+      \ifdim\dimexpr\ht\rlp@b+\dp\rlp@b\relax>\rlp@H
+        \rlp@H=\dimexpr\ht\rlp@b+\dp\rlp@b\relax \fi}%
+    \expandafter\edef\csname rlp@rh@\the\rlp@i\endcsname{\the\rlp@H}%
+    \advance\rlp@used\rlp@H
+    \ifnum\rlp@i>\@ne \advance\rlp@used\rlp@secgap \fi}%
+  \rlp@extra=\dimexpr\rlp@bodyheight-\rlp@used\relax
+  \ifdim\rlp@extra<\z@
+    \PackageWarning{beamerthemeringelabposter}{Rows too long by
+      \the\dimexpr-\rlp@extra\relax: shorten the taller section of a row}%
+  \fi
+  \rlp@setgap
+  \global\setbox\rlp@body\hbox{%
+    \rlp@c=\z@
+    \@whilenum\rlp@c<\rlp@colno\do{\advance\rlp@c\@ne
+      \ifnum\rlp@c>\@ne \hskip\rlp@gap \fi
+      \rlp@w=\csname rlp@cw@\the\rlp@c\endcsname
+      \vbox to\rlp@bodyheight{\hsize\rlp@w
+        \rlp@i=\z@
+        \@whilenum\rlp@i<\rlp@nblk\do{\advance\rlp@i\@ne
+          \ifnum\rlp@i>\@ne
+            \vskip\dimexpr(\rlp@secgap+\rlp@extra)/2\relax
+            \rlp@sectsep
+            \vskip\dimexpr(\rlp@secgap+\rlp@extra)/2\relax
+          \fi
+          \nointerlineskip
+          \vbox to\csname rlp@rh@\the\rlp@i\endcsname{%
+            \hbox to\rlp@w{\expandafter\copy
+              \csname rlp@cell@\the\rlp@c @\the\rlp@i\endcsname\hss}\vss}}%
+        \vss}}}}
+
+%% --- the page: everything placed at fixed positions -------------------------
+%  lab name and contact | partner logos | thanks, QR hint | QR code
+%  \rlp@footboxes measures the texts and fits the logos into the space left;
+%  it runs before the picture, inside of which no font can be chosen.
+\newsavebox\rlp@labbox
+\newdimen\rlp@footfree
+\newdimen\rlp@thanksw  \setlength\rlp@thanksw{62mm}
+\newcommand\rlp@footboxes{%
+  \sbox\rlp@labbox{\color{rlink}\begin{tabular}[t]{@{}l@{}}%
+    \bfseries\fontsize{10.5}{13}\selectfont\insertshortinstitute\\[1mm]
+    \fontsize{9}{11.5}\selectfont\rlp@contact\end{tabular}}%
+  \ifx\rlp@partners\@empty\else
+    \rlp@partnerrow
+    \rlp@footfree=\dimexpr\rlW mm-\rlpM mm-\rlpM mm-\wd\rlp@labbox
+      -\rlp@thanksw-17mm\relax
+    \ifx\rlp@qr\@empty\else \advance\rlp@footfree-18mm \fi
+    \ifdim\wd\rlp@partnerbox>\rlp@footfree
+      \pgfmathsetmacro\rlp@shrink{\rlp@footfree/\wd\rlp@partnerbox}%
+      \sbox\rlp@partnerbox{\scalebox{\rlp@shrink}{\usebox\rlp@partnerbox}}%
+    \fi
+  \fi}
+\newcommand\rlp@footer{%
+  \node[anchor=north west,inner sep=0pt] (rlp-lab)
+    at (\rlpM,\rlpM+\rlp@foot-4.2) {\usebox\rlp@labbox};
+  \ifx\rlp@partners\@empty\else
+    \node[anchor=west,inner sep=0pt] at ([xshift=9mm]rlp-lab.east)
+      {\usebox\rlp@partnerbox};
+  \fi
+  \ifx\rlp@qr\@empty
+    \coordinate (rlp-east) at (\rlW-\rlpM,\rlpM);
+  \else
+    \node[anchor=south east,inner sep=0pt,text=rlink] (rlp-qr)
+      at (\rlW-\rlpM,\rlpM) {\qrcode[height=14mm]{\rlp@qr}};
+    \coordinate (rlp-east) at ([xshift=-4mm]rlp-qr.south west);
+  \fi
+  \node[anchor=south east,inner sep=0pt,align=flush right,text=rlink,
+    font=\rlp@smallfont,text width=\rlp@thanksw] at (rlp-east)
+    {\rlp@thanks\par
+     \ifx\rlp@qr\@empty\else\vspace{0.6mm}{\bfseries\rlp@qrlabel\par}\fi};}
+
+\setbeamertemplate{background canvas}{%
+  \rlp@footboxes
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \useasboundingbox (0,0) rectangle (\rlW,\rlH);
+    \fill[white] (0,0) rectangle (\rlW,\rlH);
+    \node[anchor=north west,inner sep=0pt] at (\rlpM,\rlH-\rlpM+\rlp@headup)
+      {\usebox\rlp@headbox};
+    \ifrlp@laidout
+      \ifdim\ht\rlp@absframe>\z@
+        \node[anchor=north west,inner sep=0pt] at (\rlpM,\rlH-\rlp@msgtop)
+          {\usebox\rlp@absframe};
+      \fi
+      \node[anchor=north west,inner sep=0pt] at (\rlpM,\rlH-\rlp@bodytop)
+        {\usebox\rlp@body};
+    \fi
+    \rlp@footer
+  \end{tikzpicture}}
+
+\mode<all>
+\endinput

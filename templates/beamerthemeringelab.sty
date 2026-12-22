@@ -1,0 +1,855 @@
+%% ---------------------------------------------------------------------------
+%%  beamerthemeringelab.sty  --  RingeLab beamer theme (the "master slide")
+%%
+%%  Usage:   \documentclass[aspectratio=169,10pt]{beamer}
+%%           \usetheme{ringelab}
+%%
+%%  Works with pdfLaTeX, XeLaTeX and LuaLaTeX. Compile twice (latexmk does it
+%%  for you).
+%%
+%%  The visual language follows the lab's research-plan figure: a copper /
+%%  teal / plum palette, icons in filled circles joined by short connectors,
+%%  grey rounded panels and outlined "outcome" pills. The frame of every slide
+%%  is grey: a bold title on a thin rule, the university emblem standing at
+%%  the end of the rule, and a footer with the lab name, an optional reference
+%%  for the slide (\slideref), the current section with a small map of all
+%%  sections, and the page number.
+%%
+%%  The emblem is drawn from the vector logo of the university in ink on a
+%%  pale copper field (files in logo/, made by logo/make_logos.py); see
+%%  \setlogo and \setlogocolor below.
+%% ---------------------------------------------------------------------------
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeringelab}[2026/12/11 v1.0 RingeLab beamer theme]
+
+\mode<presentation>
+
+\RequirePackage{iftex}
+\RequirePackage{etoolbox}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,shapes.misc,arrows.meta}
+\RequirePackage{tcolorbox}
+\tcbuselibrary{skins,listings}
+\RequirePackage{fontawesome5}
+
+%% ===========================================================================
+%%  1. Palette (hex values taken from the research-plan figure)
+%% ===========================================================================
+%  Each family has five steps:  base (fills) / text (readable on white) /
+%  dark / light (tints) / pale (backgrounds).
+\definecolor{rlcopper}{HTML}{B97E62}
+\definecolor{rlcoppertext}{HTML}{A0694F}
+\definecolor{rlcopperdark}{HTML}{8F5A41}
+\definecolor{rlcopperlight}{HTML}{D7B5A4}
+\definecolor{rlcopperpale}{HTML}{F8F1EC}
+\definecolor{rlcoppersoft}{HTML}{EAD6CA}
+
+\definecolor{rlteal}{HTML}{5FA99D}
+\definecolor{rltealtext}{HTML}{3F8275}
+\definecolor{rltealdark}{HTML}{2C5F56}
+\definecolor{rlteallight}{HTML}{A9D3CB}
+\definecolor{rltealpale}{HTML}{EDF6F4}
+
+\definecolor{rlplum}{HTML}{7D5F7E}
+\definecolor{rlplumtext}{HTML}{7D5F7E}
+\definecolor{rlplumdark}{HTML}{4B3350}
+\definecolor{rlplumlight}{HTML}{CEBDD0}
+\definecolor{rlplumpale}{HTML}{F5EEF5}
+
+\definecolor{rlblue}{HTML}{3D5FA8}
+\definecolor{rlbluetext}{HTML}{3D5FA8}
+\definecolor{rlbluedark}{HTML}{2B4379}
+\definecolor{rlbluelight}{HTML}{B5C2DF}
+\definecolor{rlbluepale}{HTML}{EEF1F8}
+
+\definecolor{rlamber}{HTML}{C58A00}
+\definecolor{rlambertext}{HTML}{9A6C00}
+\definecolor{rlamberdark}{HTML}{7A5600}
+\definecolor{rlamberlight}{HTML}{E9D29A}
+\definecolor{rlamberpale}{HTML}{FAF4E3}
+
+\definecolor{rlgrey}{HTML}{5E5E5E}
+\definecolor{rlgreytext}{HTML}{393939}
+\definecolor{rlgreydark}{HTML}{393939}
+\definecolor{rlgreylight}{HTML}{BDBDBD}
+\definecolor{rlgreypale}{HTML}{F3F3F3}
+
+\definecolor{rlink}{HTML}{393939}   % body text
+\definecolor{rlmid}{HTML}{A8A8A8}   % inactive labels
+\definecolor{rlline}{HTML}{E4E4E4}  % inactive bars, hairlines
+\definecolor{rlpanel}{HTML}{F3F3F3} % grey panels
+
+%% --- accent handling -------------------------------------------------------
+%  \setaccent{copper|teal|plum|blue|amber|grey} switches the accent locally.
+\newcommand\setaccent[1]{%
+  \def\rl@family{#1}%
+  \colorlet{accent}{rl#1}%
+  \colorlet{accenttext}{rl#1text}%
+  \colorlet{accentdark}{rl#1dark}%
+  \colorlet{accentlight}{rl#1light}%
+  \colorlet{accentpale}{rl#1pale}}
+\setaccent{grey}
+
+%  Sections cycle through these families; frames before the first section use
+%  the front accent. By default every section is grey: copper, teal and plum
+%  are kept for content (figures, symbols, do and don't).
+%  \setaccentcycle{copper,teal,plum} gives each section its own colour.
+\def\rl@cycle{grey}
+\def\rl@frontaccent{grey}
+\newcommand\setaccentcycle[1]{\def\rl@cycle{#1}%
+  \ifdefined\rl@settrackwidth \let\rl@tracklist\rl@cycle \rl@settrackwidth \fi}
+\newcommand\setfrontaccent[1]{\def\rl@frontaccent{#1}}
+
+\newcount\rl@cnt
+\newcount\rl@len
+\newcommand\rl@accentfor[1]{% #1 = section number; result in \rl@name
+  \rl@cnt=#1\relax
+  \ifnum\rl@cnt<\@ne
+    \let\rl@name\rl@frontaccent
+  \else
+    \rl@len=\z@
+    \@for\rl@tmp:=\rl@cycle\do{\advance\rl@len\@ne}%
+    \advance\rl@cnt\m@ne
+    \@tempcnta=\rl@cnt \divide\@tempcnta\rl@len \multiply\@tempcnta\rl@len
+    \advance\rl@cnt-\@tempcnta
+    \@tempcnta=\z@
+    \@for\rl@tmp:=\rl@cycle\do{%
+      \ifnum\@tempcnta=\rl@cnt \let\rl@name\rl@tmp \fi
+      \advance\@tempcnta\@ne}%
+  \fi}
+%  beamer closes the group of \begin{frame} before it typesets the frame, so
+%  the automatic accent is set globally; \setaccent and the accent= frame
+%  option stay local.
+\newcommand\rl@gsetaccent[1]{%
+  \gdef\rl@family{#1}%
+  \xglobal\colorlet{accent}{rl#1}%
+  \xglobal\colorlet{accenttext}{rl#1text}%
+  \xglobal\colorlet{accentdark}{rl#1dark}%
+  \xglobal\colorlet{accentlight}{rl#1light}%
+  \xglobal\colorlet{accentpale}{rl#1pale}}
+\newcommand\rl@autoaccent{%
+  \rl@accentfor{\c@section}%
+  \expandafter\rl@gsetaccent\expandafter{\rl@name}}
+%  Frame options (tag=, accent=, tracks) are executed outside any group, so
+%  every frame starts by putting the defaults back.
+\newcommand\rl@framereset{%
+  \rl@autoaccent
+  \global\let\rl@headrule\rl@singlerule
+  \gdef\rl@tag{}%
+  \gdef\rl@ref{}}
+\AtBeginEnvironment{frame}{\rl@framereset}
+
+%  Optional family argument of the content macros: empty = current accent.
+\newcommand\rl@usefamily[1]{%
+  \ifblank{#1}%
+    {\def\rl@c{accent}\def\rl@ct{accenttext}\def\rl@cd{accentdark}%
+     \def\rl@cl{accentlight}\def\rl@cp{accentpale}}%
+    {\def\rl@c{rl#1}\def\rl@ct{rl#1text}\def\rl@cd{rl#1dark}%
+     \def\rl@cl{rl#1light}\def\rl@cp{rl#1pale}}}
+\rl@usefamily{}
+
+%% ===========================================================================
+%%  2. Fonts: Helvetica-type sans for text, serif maths (as in the figure)
+%% ===========================================================================
+\ifPDFTeX
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage{lmodern}
+  \RequirePackage[scale=0.92]{tgheros}
+  \RequirePackage[varqu,scaled=0.97]{zi4}
+\else
+  \RequirePackage{fontspec}
+  \setsansfont{texgyreheros}[Extension=.otf, Scale=0.92,
+    UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setmonofont{Inconsolatazi4}[Extension=.otf, Scale=0.97,
+    UprightFont=*-Regular, BoldFont=*-Bold, StylisticSet={2,3}]
+\fi
+\usefonttheme[onlymath]{serif}
+
+\setbeamerfont{frametitle}{size=\fontsize{14}{16.5}\selectfont,series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\fontsize{9}{11}\selectfont,series=\mdseries}
+\setbeamerfont{title}{size=\fontsize{23}{26.5}\selectfont,series=\bfseries}
+\setbeamerfont{subtitle}{size=\fontsize{11}{14}\selectfont,series=\mdseries}
+\setbeamerfont{author}{size=\fontsize{10}{12.5}\selectfont,series=\bfseries}
+\setbeamerfont{institute}{size=\fontsize{8.5}{11}\selectfont,series=\mdseries}
+\setbeamerfont{date}{size=\fontsize{8.5}{11}\selectfont,series=\mdseries}
+\setbeamerfont{caption}{size=\fontsize{8.5}{10.5}\selectfont,shape=\itshape}
+\setbeamerfont{alerted text}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries}
+
+%% ===========================================================================
+%%  3. Page geometry and base colours
+%% ===========================================================================
+\newlength\rl@margin
+\setlength\rl@margin{8mm}
+\setbeamersize{text margin left=\rl@margin,text margin right=\rl@margin}
+
+\setbeamercolor{normal text}{fg=rlink,bg=white}
+\setbeamercolor{structure}{fg=accenttext}
+\setbeamercolor{alerted text}{fg=accenttext}
+\setbeamercolor{example text}{fg=rltealtext}
+\setbeamercolor{frametitle}{fg=accenttext}
+\setbeamercolor{title}{fg=rlink}
+\setbeamercolor{subtitle}{fg=rlgrey}
+\setbeamercolor{author}{fg=rlink}
+\setbeamercolor{institute}{fg=rlgrey}
+\setbeamercolor{date}{fg=rlgrey}
+\setbeamercolor{caption}{fg=accenttext}
+\setbeamercolor{caption name}{fg=accenttext}
+\setbeamercolor{bibliography entry author}{fg=rlink}
+\setbeamercolor{bibliography entry note}{fg=rlgrey}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}{\centering\insertcaption\par}
+\setbeamertemplate{bibliography item}{\insertbiblabel}
+
+%  page size in mm, for page-anchored drawings
+\pgfmathsetmacro\rlW{\paperwidth/1mm}
+\pgfmathsetmacro\rlH{\paperheight/1mm}
+\pgfmathsetmacro\rlM{\rl@margin/1mm}
+
+%% ===========================================================================
+%%  4. Small building blocks: pills, icon circles, numbered circles
+%% ===========================================================================
+\tikzset{
+  rl pill/.style={rounded corners=1.15mm, inner xsep=2.1mm, inner ysep=0pt,
+    minimum height=4.6mm, text height=1.55ex, text depth=0.25ex,
+    outer sep=0pt, text=white,
+    font=\bfseries\fontsize{8}{9}\selectfont},
+  rl icon/.style={circle, inner sep=0pt, outer sep=0pt,
+    minimum size=6.4mm, font=\fontsize{8.5}{8.5}\selectfont},
+  rl invisible/.style={opacity=0, text opacity=0},
+  rl visible on/.code args={<#1>}{\alt<#1>{}{\pgfkeysalso{rl invisible}}},
+}
+
+%  \pill[family]{text}    filled label        \opill[family]{text}  outlined
+\newcommand\pill[2][]{%
+  \begingroup\rl@usefamily{#1}%
+  \tikz[baseline=(rlp.base)]\node[rl pill,fill=\rl@c](rlp){#2};%
+  \endgroup}
+\newcommand\opill[2][]{%
+  \begingroup\rl@usefamily{#1}%
+  \tikz[baseline=(rlp.base)]\node[rl pill,fill=white,draw=\rl@c,
+    line width=0.35mm,text=\rl@ct](rlp){#2};%
+  \endgroup}
+
+%  \iconcircle[family]{\faIcon{...}}   white icon in a filled circle
+%  \iconring[family]{\faIcon{...}}     coloured icon in an outlined circle
+\newcommand\iconcircle[2][]{%
+  \begingroup\rl@usefamily{#1}%
+  \tikz[baseline=-0.6ex]\node[rl icon,fill=\rl@c,text=white]{#2};%
+  \endgroup}
+\newcommand\iconring[2][]{%
+  \begingroup\rl@usefamily{#1}%
+  \tikz[baseline=-0.6ex]\node[rl icon,draw=\rl@c,line width=0.4mm,
+    text=\rl@c]{#2};%
+  \endgroup}
+
+%  \circnum[family]{3}    small numbered circle, as used in the figure
+\newcommand\circnum[2][]{%
+  \begingroup\rl@usefamily{#1}%
+  \tikz[baseline=(rln.base)]\node[circle,fill=\rl@c,text=white,inner sep=0pt,
+    minimum size=3.9mm,font=\bfseries\fontsize{7}{7}\selectfont](rln){#2};%
+  \endgroup}
+
+%  \lead{text}  bold accent lead-in;  \muted{text}  secondary grey text
+\newcommand\lead[1]{{\bfseries\color{accenttext}#1}}
+\newcommand\muted[1]{{\color{rlgrey}#1}}
+\newcommand\link[2]{\href{#1}{\color{rlblue}#2}}
+
+%% ===========================================================================
+%%  5. Lists
+%% ===========================================================================
+\setlength\leftmargini{5.5mm}
+\setlength\leftmarginii{5mm}
+\setlength\leftmarginiii{4.5mm}
+\def\@listi{\leftmargin\leftmargini
+  \topsep 4\p@ \@plus2\p@ \@minus2\p@ \parsep\z@
+  \itemsep 5\p@ \@plus2\p@ \@minus3\p@}
+\let\@listI\@listi
+\def\@listii{\leftmargin\leftmarginii
+  \topsep 2.5\p@ \@plus\p@ \@minus\p@ \parsep\z@
+  \itemsep 2.5\p@ \@plus\p@ \@minus\p@}
+
+\setbeamertemplate{itemize item}{%
+  \tikz[baseline=-0.55ex]\fill[accent] (0,0) circle[radius=0.8mm];}
+\setbeamertemplate{itemize subitem}{%
+  \tikz[baseline=-0.55ex]\fill[accentlight] (0,0) circle[radius=0.7mm];}
+\setbeamertemplate{itemize subsubitem}{%
+  \tikz[baseline=-0.55ex]\fill[rlmid] (0,0) circle[radius=0.5mm];}
+\setbeamertemplate{enumerate item}{\circnum{\insertenumlabel}}
+\setbeamertemplate{enumerate subitem}{%
+  {\bfseries\color{accenttext}\insertsubenumlabel}}
+\setbeamercolor{itemize subitem}{fg=rlgrey}
+
+%% --- icon list -------------------------------------------------------------
+%  \begin{iconlist}[family]
+%    \iconitem{\faIcon{pen}}{Heading}{One line of explanation.}
+%    \iconitem<2->{...}{...}{...}       % overlay specifications work
+%    \numitem{Heading}{Explanation}     % numbered circle instead of an icon
+%  \end{iconlist}
+\newlength\rl@ilwidth
+\newcounter{rl@il}
+%  iconlist* is the compact version for narrow columns.
+%  \iconcolor{teal} recolours the items that follow.
+\newcommand\iconlistsep{3.1}   % vertical gap between items, in mm
+\newcommand\iconlistcompactsep{2.4}  % the same for iconlist*
+\def\rl@ilr{3.2}               % icon radius, mm
+\def\rl@ilgap{9.6}             % text offset, mm
+\def\rl@iltwo{7.8}             % height of a two-line item, mm
+\def\rl@ilheadfont{}
+\def\rl@ilsubfont{\fontsize{9}{11.2}\selectfont}
+\tikzset{rl il text/.style={inner sep=0pt, outer sep=0pt,
+  text width=\rl@ilwidth, align=flush left}}
+\newcommand\rl@iltext[2]{%
+  {\rl@ilheadfont\bfseries\color{rlink}\strut#1\par}%
+  \ifblank{#2}{}{{\vspace{0.1mm}\rl@ilsubfont\color{rlgrey}#2\par}}}
+\newcommand\rl@ilbegin[1]{%
+  \rl@usefamily{#1}%
+  \setlength\rl@ilwidth{\dimexpr\linewidth-\rl@ilgap mm\relax}%
+  \setcounter{rl@il}{0}%
+  \begin{tikzpicture}[x=1mm,y=1mm,baseline=(current bounding box.north)]
+    \coordinate (rl-cursor) at (0,0);}
+\newcommand\iconcolor[1]{\rl@usefamily{#1}}
+
+\newenvironment{iconlist}[1][]{\rl@ilbegin{#1}}{\end{tikzpicture}}
+\newenvironment{iconlist*}[1][]{%
+  \def\rl@ilr{2.6}\def\rl@ilgap{7.7}\def\rl@iltwo{6.9}%
+  \let\iconlistsep\iconlistcompactsep
+  \def\rl@ilheadfont{\fontsize{9}{11}\selectfont}%
+  \def\rl@ilsubfont{\fontsize{8}{9.8}\selectfont}%
+  \tikzset{rl icon/.append style={minimum size=5.2mm,
+    font=\fontsize{7}{7}\selectfont}}%
+  \rl@ilbegin{#1}}{\end{tikzpicture}}
+
+\newcommand<>\iconitem[3]{%
+  \stepcounter{rl@il}%
+  \def\rl@ov{#4}\ifx\rl@ov\@empty\def\rl@ov{<1->}\fi
+  \begin{scope}[rl visible on/.expand once=\rl@ov]
+    % measure the text block first (invisible, outside the bounding box)
+    \node[rl il text,overlay,rl invisible,anchor=north west] (rl-m) at (0,0)
+      {\rl@iltext{#2}{#3}};
+    \path let \p1=(rl-m.north), \p2=(rl-m.south) in
+      \pgfextra{\pgfmathsetmacro\rl@tmp{(\y1-\y2)/2.845274}\xdef\rl@h{\rl@tmp}};
+    % one-line items are centred on the icon, longer ones hang from its top
+    \pgfmathsetmacro\rl@cy{max(\rl@ilr,min(\rl@h,\rl@iltwo)/2)}
+    \pgfmathsetmacro\rl@ty{max(0,\rl@ilr-\rl@h/2)}
+    \node[rl il text,anchor=north west] (rl-t)
+      at ($(rl-cursor)+(\rl@ilgap,-\rl@ty)$) {\rl@iltext{#2}{#3}};
+    \node[rl icon,fill=\rl@c,text=white] (rl-c\therl@il)
+      at ($(rl-cursor)+(\rl@ilr,-\rl@cy)$) {#1};
+    \ifnum\value{rl@il}>1
+      \draw[\rl@c,line width=0.45mm]
+        ([yshift=-0.75mm]rl-c\the\numexpr\value{rl@il}-1\relax.south)
+        -- ([yshift=0.75mm]rl-c\therl@il.north);
+    \fi
+    \pgfmathsetmacro\rl@bot{max(\rl@ty+\rl@h,\rl@cy+\rl@ilr)+\iconlistsep}
+    \coordinate (rl-cursor) at ($(rl-cursor)+(0,-\rl@bot)$);
+  \end{scope}}
+\newcommand<>\numitem[2]{%
+  \iconitem#3{\bfseries\therl@il}{#1}{#2}}
+
+%  callout: numbered circle for annotating figures inside a tikzpicture,
+%  \node[rl callout=rlteal] at (x,y) {1};
+\tikzset{rl callout/.style={circle,fill=#1,text=white,inner sep=0pt,
+    outer sep=0.4mm,minimum size=3.9mm,font=\bfseries\fontsize{7}{7}\selectfont},
+  rl callout/.default=accent,
+  rl leader/.style={draw=#1,line width=0.3mm,shorten >=0.3mm},
+  rl leader/.default=accent}
+
+%% ===========================================================================
+%%  6. Boxes
+%% ===========================================================================
+\tcbset{
+  rl base/.style={enhanced, boxrule=0pt, frame hidden, arc=2mm, boxsep=0pt,
+    left=3.2mm, right=3.2mm, top=2.2mm, bottom=2.2mm,
+    before skip=2.5mm, after skip=2.5mm,
+    colupper=rlink, halign=flush left},
+  rl heading/.style={before upper={%
+    \ifblank{#1}{}{{\bfseries\color{accenttext}#1\par}\vspace{0.6mm}}}},
+  % icon=<glyph>: outlined icon circle at the left, as in the figure's
+  % "Experimental benchmark" panels
+  icon/.style={left=12.4mm, overlay={\node[rl icon,draw=accent,
+    line width=0.4mm,text=accent] at ([xshift=6.6mm,yshift=-5.6mm]frame.north west) {#1};}},
+  % badge=<glyph>: filled icon circle at the left
+  badge/.style 2 args={left=12.4mm, overlay={\node[rl icon,fill=#1,text=white]
+    at ([xshift=6.6mm,yshift=-5.6mm]frame.north west) {#2};}},
+}
+
+%  panel: grey rounded box with an optional heading.  \begin{panel}[icon=\faSearch]{Heading}
+\newtcolorbox{panel}[2][]{rl base, colback=rlpanel, rl heading={#2}, #1}
+%  tintpanel: the same in the pale accent tint
+\newtcolorbox{tintpanel}[2][]{rl base, colback=accentpale, rl heading={#2}, #1}
+
+%  takeaway: outlined "outcome" pill for the one message of a slide.
+%  \begin{takeaway}[filled] ... \end{takeaway} gives the solid version.
+\tcbset{filled/.style={colback=accent, colframe=accent,
+    fontupper=\bfseries\color{white}}}
+\newtcolorbox{takeaway}[1][]{enhanced, colback=white, colframe=accent,
+  boxrule=0.4mm, arc=3.3mm, boxsep=0pt,
+  left=4.5mm, right=4.5mm, top=1.7mm, bottom=1.7mm,
+  before skip=2.5mm, after skip=2.5mm, halign=flush center,
+  fontupper=\bfseries\color{accenttext}, #1}
+\newcommand\kicker[1]{{\par\fontsize{8}{9}\selectfont\bfseries
+  \color{accenttext}#1\par\nobreak\vspace{-1.6mm}}}
+
+%  dashedbox: pale box with a dashed outline, for quoted examples and zoom-ins
+\newtcolorbox{dashedbox}[1][]{enhanced, colback=accentpale, boxrule=0pt,
+  frame hidden, arc=1.8mm, boxsep=0pt,
+  left=3.2mm, right=3.2mm, top=2.2mm, bottom=2.2mm,
+  before skip=2.5mm, after skip=2.5mm, colupper=rlink, halign=flush left,
+  borderline={0.4mm}{0pt}{accenttext,dash pattern=on 1.4mm off 0.9mm}, #1}
+
+%  promptbox: a request typed to an LLM, as a speech bubble with an icon
+\newtcolorbox{promptbox}[1][]{rl base, colback=accentpale,
+  badge={accent}{\faIcon{comment-dots}},
+  fontupper=\fontsize{9}{11.8}\selectfont, #1}
+
+%  do / don't boxes
+\newtcolorbox{dobox}[1][]{rl base, colback=rltealpale,
+  badge={rltealtext}{\faCheck}, #1}
+\newtcolorbox{dontbox}[1][]{rl base, colback=rlcopperpale,
+  badge={rlcopperdark}{\faTimes}, #1}
+
+%  beamer blocks reuse the panel look
+\setbeamertemplate{block begin}{%
+  \begin{tcolorbox}[rl base, colback=accentpale, rl heading={\insertblocktitle}]}
+\setbeamertemplate{block end}{\end{tcolorbox}}
+\setbeamertemplate{block alerted begin}{%
+  \begin{tcolorbox}[rl base, colback=rlamberpale, before upper={%
+    {\bfseries\color{rlambertext}\insertblocktitle\par}\vspace{0.6mm}}]}
+\setbeamertemplate{block alerted end}{\end{tcolorbox}}
+\setbeamertemplate{block example begin}{%
+  \begin{tcolorbox}[rl base, colback=rlpanel, before upper={%
+    {\bfseries\color{rlgrey}\insertblocktitle\par}\vspace{0.6mm}}]}
+\setbeamertemplate{block example end}{\end{tcolorbox}}
+
+%% ===========================================================================
+%%  7. Code listings (frames that contain them need the [fragile] option)
+%% ===========================================================================
+%  \renewcommand\codefont{...} changes the size of all listings.
+\newcommand\codefont{\fontsize{7.6}{9.9}\selectfont}
+\lstdefinestyle{ringelab}{
+  language=Python,
+  basicstyle=\ttfamily\codefont\color{rlink},
+  keywordstyle=\bfseries\color{rlplum},
+  commentstyle=\color{rltealtext},
+  stringstyle=\color{rlcoppertext},
+  showstringspaces=false, upquote=true, columns=fullflexible,
+  keepspaces=true, breaklines=true, breakatwhitespace=true,
+  aboveskip=0pt, belowskip=0pt, tabsize=4,
+  literate={Å}{{\AA}}1,
+}
+\lstset{style=ringelab}
+%  \code{savefig}: inline code
+\newcommand\code[1]{{\ttfamily\color{rlink}#1}}
+
+%  \begin{pycode} ... \end{pycode}     optional: [codetag=python]
+%  The tag sits on the top edge of the box, so it never covers the code.
+\tcbset{codetag/.style={overlay={\node[rl pill,fill=accent,anchor=east,
+    minimum height=3.6mm,inner xsep=1.6mm,font=\bfseries\fontsize{6}{7}\selectfont]
+    at ([xshift=-3mm]frame.north east) {#1};}}}
+\tcbset{rl code/.style={enhanced, listing only,
+  listing options={style=ringelab},
+  colback=rlpanel, boxrule=0pt, frame hidden, arc=2mm, boxsep=0pt,
+  left=3mm, right=3mm, top=1.6mm, bottom=1.6mm,
+  before skip=2mm, after skip=2mm}}
+\newtcblisting{pycode}[1][]{rl code, #1}
+%  \pyfile[options]{path/to/snippet.py}: the same box, read from a file.
+%  No [fragile] needed, and the slide always shows the code that was run.
+\newcommand\pyfile[2][]{\tcbinputlisting{rl code, listing file={#2}, #1}}
+%  \svgfile[options]{path/to/snippet.svg}: the same for SVG or other XML.
+\lstdefinestyle{ringelabxml}{style=ringelab, language=XML,
+  tagstyle=\bfseries\color{rlplum}, markfirstintag=true,
+  morekeywords={id,style,transform,x,y,width,height,rx},
+  keywordstyle=\color{rlbluetext}}
+\newcommand\svgfile[2][]{\tcbinputlisting{rl code,
+  listing options={style=ringelabxml}, listing file={#2}, #1}}
+%  \textfile[options]{path/to/notes.md}: plain text such as a prompt or a
+%  CLAUDE.md file; lines that start with # are set as headings.
+\lstdefinestyle{ringelabtext}{style=ringelab, language={},
+  morecomment=[l]{\#}, commentstyle=\bfseries\color{accenttext}}
+\newcommand\textfile[2][]{\tcbinputlisting{rl code,
+  listing options={style=ringelabtext}, listing file={#2}, #1}}
+
+%% ===========================================================================
+%%  8. Figures
+%% ===========================================================================
+%  \figcaption{text}: italic caption in the accent colour
+\newcommand\figcaption[1]{{\par\vspace{0.8mm}\centering
+  \usebeamerfont{caption}\color{accenttext}#1\par}}
+%  \panellabel{a}: bold sub-figure label
+\newcommand\panellabel[1]{{\bfseries\color{rlink}#1}}
+
+%% ===========================================================================
+%%  Logo: the university emblem in the colours of the palette
+%% ===========================================================================
+%  logo/make_logos.py turns the vector logo of the university (logo/source)
+%  into <prefix>_emblem_<colour>.pdf (the emblem alone) and
+%  <prefix>_full_<colour>.pdf (emblem and wordmark). The emblem stands at the
+%  end of the title rule of every slide, the full logo is on the title slide.
+%    \setlogo{logo/ku}       path prefix of the files; \setlogo{} = no logo
+%    \setlogocolor{inkcopper}   ink on a pale copper field (the default);
+%                            also original (the official colours), copper
+%                            (copper on pale copper), ink (ink on light
+%                            grey), coppertext, grey, teal, plum, blue,
+%                            amber, or accent (follows the accent colour)
+%    \rllogo[height][colour]{emblem|full}   the logo anywhere on a slide
+\newcommand\setlogo[1]{\def\rl@logo{#1}}
+\newcommand\setlogocolor[1]{\def\rl@logocolor{#1}}
+\setlogo{logo/ku}
+\setlogocolor{inkcopper}
+\def\rl@accentword{accent}
+\newcommand\rl@logofile[2]{% #1 = emblem|full, #2 = colour or empty
+  \def\rl@tmpa{#2}%
+  \ifx\rl@tmpa\@empty \let\rl@tmpa\rl@logocolor \fi
+  \ifx\rl@tmpa\rl@accentword \let\rl@tmpa\rl@family \fi
+  \edef\rl@lf{\rl@logo\string_#1\string_\rl@tmpa.pdf}}
+\NewDocumentCommand\rllogo{O{8mm} O{} m}{%
+  \ifx\rl@logo\@empty\else
+    \rl@logofile{#3}{#2}%
+    \IfFileExists{\rl@lf}{\includegraphics[height=#1]{\rl@lf}}{}%
+  \fi}
+%  the emblem at the end of the header rule, and the room it takes
+\newlength\rl@logoheight
+\setlength\rl@logoheight{10.5mm}
+\newlength\rl@logoreserve
+\newsavebox\rl@embox
+\titlegraphic{\rllogo[8mm]{full}}
+
+%% ===========================================================================
+%%  9. Header: title on a grey rule, the emblem standing at its end
+%% ===========================================================================
+%  The header carries no section label. [tag=Example] puts a small grey pill
+%  before the title of one frame; [accent=teal] recolours the slide body
+%  of one frame, for a slide where that colour carries the message.
+%
+%  \setheadercolor{neutral}  title and rule in dark grey (the default)
+%  \setheadercolor{accent}   title and rule take the accent colour (grey by
+%                            default, see \setaccentcycle)
+\newif\ifrl@colorhead
+\newcommand\setheadercolor[1]{%
+  \def\rl@tmpa{#1}\def\rl@tmpb{accent}%
+  \ifx\rl@tmpa\rl@tmpb \rl@colorheadtrue \else \rl@colorheadfalse \fi}
+\setheadercolor{neutral}
+\def\rl@tag{}
+\define@key{beamerframe}{tag}[]{\gdef\rl@tag{#1}}
+\define@key{beamerframe}{accent}{\setaccent{#1}}
+\newsavebox\rl@tagbox
+
+%  [tracks] draws one rule per colour of the accent cycle at the top of the
+%  slide, for overview slides laid out in parallel tracks (see the track
+%  environment). Such slides have no title.
+\newcommand\rl@singlerule{%
+  {\ifrl@colorhead\color{accent}\else\color{rlgrey}\fi
+   \vrule width\dimexpr\paperwidth-2\rl@margin\relax height 0.5mm}}
+\let\rl@headrule\rl@singlerule
+\newlength\trackwidth
+\newlength\tracksep
+\setlength\tracksep{4mm}
+%  [tracks={copper,teal,plum}] chooses the colours explicitly.
+\let\rl@tracklist\rl@cycle
+\newcommand\rl@settrackwidth{%
+  \rl@len=\z@ \@for\rl@tmp:=\rl@tracklist\do{\advance\rl@len\@ne}%
+  \global\trackwidth=\dimexpr(\paperwidth-2\rl@margin+\tracksep)/\rl@len-\tracksep\relax}
+\newcommand\rl@trirule{%
+  \@for\rl@tmp:=\rl@tracklist\do{%
+    {\color{rl\rl@tmp}\vrule width\trackwidth height 0.5mm}\hskip\tracksep}}
+\define@key{beamerframe}{tracks}[]{%
+  \def\rl@tmpa{#1}%
+  \ifx\rl@tmpa\@empty \global\let\rl@tracklist\rl@cycle
+  \else \gdef\rl@tracklist{#1}\fi
+  \rl@settrackwidth
+  \global\let\rl@headrule\rl@trirule}
+\rl@settrackwidth
+
+\setbeamertemplate{headline}{%
+  \ifx\rl@headrule\rl@trirule
+    \vskip 4mm
+    \hbox to\paperwidth{\hskip\rl@margin\rl@headrule\hss}%
+  \else
+    \vskip 4.4mm
+  \fi}
+
+%  \begin{track}{teal}{Part 2}{Figures} ... \end{track}   one column of a
+%  [tracks] frame; separate the tracks with \hfill.
+\newenvironment{track}[3]{%
+  \begin{minipage}[t]{\trackwidth}\setaccent{#1}\rl@usefamily{}\raggedright
+    \raisebox{0.45mm}{\pill{#2}}\hspace{2mm}%
+    {\bfseries\fontsize{12}{14}\selectfont\color{accenttext}#3}\par\vspace{3.2mm}}
+  {\end{minipage}}
+
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip\vskip 1.2mm
+  \sbox\rl@tagbox{\rl@tag}%
+  \ifdim\wd\rl@tagbox>\z@
+    \sbox\rl@tagbox{\raisebox{0.55mm}{%
+      \ifrl@colorhead\pill{\rl@tag}\else\pill[grey]{\rl@tag}\fi}\hskip 2.4mm}%
+  \fi
+  \sbox\rl@embox{\rllogo[\rl@logoheight]{emblem}}%
+  \ifdim\wd\rl@embox>\z@ \rl@logoreserve=\dimexpr\wd\rl@embox+4mm\relax
+  \else \rl@logoreserve=\z@ \fi
+  % the title
+  \hbox to\textwidth{%
+    \usebox\rl@tagbox
+    \parbox[t]{\dimexpr\textwidth-\wd\rl@tagbox-\rl@logoreserve\relax}{\raggedright
+      \usebeamerfont{frametitle}\leavevmode
+      \ifrl@colorhead\usebeamercolor[fg]{frametitle}\else\color{rlink}\fi
+      \strut\insertframetitle\strut\par}\hss}%
+  % the rule, and the emblem standing at its end
+  \ifx\rl@headrule\rl@trirule\else
+    \nointerlineskip\vskip 1.6mm
+    \hbox to\textwidth{%
+      {\ifrl@colorhead\color{accent}\else\color{rlgrey}\fi
+       \vrule width\dimexpr\textwidth-\rl@logoreserve
+         \ifdim\rl@logoreserve>\z@ +2mm\fi\relax height 0.5mm}%
+      \hfill\raisebox{-0.4mm}[0pt][0pt]{\usebox\rl@embox}}%
+  \fi
+  % the subtitle, below the rule
+  \ifx\insertframesubtitle\@empty
+    \vskip 0.6mm
+  \else
+    \nointerlineskip
+    \hbox to\textwidth{%
+      \parbox[t]{\dimexpr\textwidth-\rl@logoreserve\relax}{\raggedright
+        \vskip 0.8mm\usebeamerfont{framesubtitle}\leavevmode\color{rlgrey}%
+        \insertframesubtitle\strut\par}\hss}%
+    \vskip 0.2mm
+  \fi}
+
+%% ===========================================================================
+%%  10. Footer: lab name, reference, section map and page number
+%% ===========================================================================
+%  The lab name is the short form of \institute (\institute[short]{long}).
+%  \slideref{Ringe \emph{et al.}, Energy Environ.\ Sci.\ \textbf{12}, 3001 (2019)}
+%  inside a frame sets the source of that slide next to the page number;
+%  keep it to one line.
+%  The section map has one short bar per \section: the current one is dark
+%  and fills up slide by slide, the others are light grey. Only the current
+%  section is named (its short name, \section[short]{long}). It reads the
+%  section list from the .nav file, so compile twice.
+\def\rl@ref{}
+\newcommand\slideref[1]{\gdef\rl@ref{#1}}
+\colorlet{rlrest}{rlmid!30!rlline}
+\newcount\rl@nsec
+\newcommand\rl@collectsections{%
+  \global\rl@nsec=\z@
+  \begingroup
+    \def\slideentry##1##2##3##4##5##6{}%
+    \def\sectionentry##1##2##3##4##5{%
+      \global\advance\rl@nsec\@ne
+      \expandafter\xdef\csname rl@sec@\the\rl@nsec @num\endcsname{##1}%
+      \expandafter\gdef\csname rl@sec@\the\rl@nsec @name\endcsname{##2}%
+      \expandafter\xdef\csname rl@sec@\the\rl@nsec @page\endcsname{##3}}%
+    \setbox\z@=\hbox{\dohead}%
+  \endgroup
+  % the current section: its place in the list and its short name
+  \gdef\rl@cur{0}\gdef\rl@curname{}%
+  \ifnum\rl@nsec>\z@
+    \foreach \rl@i in {1,...,\the\rl@nsec}{%
+      \ifnum\csname rl@sec@\rl@i @num\endcsname=\c@section
+        \xdef\rl@cur{\rl@i}%
+        \global\expandafter\let\expandafter\rl@curname
+          \csname rl@sec@\rl@i @name\endcsname
+      \fi}%
+  \fi}
+%  first page of section #1; for #1 = n+1 one past the last page
+\newcommand\rl@secstart[1]{%
+  \ifnum#1>\rl@nsec \the\numexpr\beamer@endpageofdocument+1\relax
+  \else \csname rl@sec@#1@page\endcsname \fi}
+%  share of the current section shown so far, 0..1
+\newcommand\rl@progress{%
+  \pgfmathsetmacro\rl@f{min(1,max(0.06,(\c@page-\rl@secstart{\rl@cur}+1)
+    /max(1,\rl@secstart{\the\numexpr\rl@cur+1\relax}-\rl@secstart{\rl@cur})))}}
+
+\setbeamertemplate{footline}{%
+  \rl@collectsections
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \useasboundingbox (0,0) rectangle (\rlW,7.4);
+    \fill[rlgrey] (\rlM,5.5) rectangle (\rlW-\rlM,6.0);
+    \node[anchor=base west,inner sep=0pt,text=rlgrey,
+      font=\bfseries\fontsize{6.5}{8}\selectfont] at (\rlM,2.7)
+      {\insertshortinstitute};
+    \node[anchor=base east,inner sep=0pt,text=rlgrey,
+      font=\fontsize{7}{8}\selectfont] (rl-num) at (\rlW-\rlM,2.7)
+      {\insertframenumber};
+    \coordinate (rl-west) at ([xshift=-4mm]rl-num.base west);
+    \ifnum\rl@nsec>\z@
+      % the map: one short bar per section
+      \pgfmathsetmacro\rl@x{\rlW-\rlM-4-3.4*\the\rl@nsec}
+      \coordinate (rl-west) at (\rl@x-2.4,2.7);
+      \foreach \rl@i in {1,...,\the\rl@nsec}{%
+        \pgfmathsetmacro\rl@xa{\rl@x+3.4*(\rl@i-1)}
+        \ifnum\rl@i=\rl@cur\relax
+          \rl@progress
+          \fill[rlmid] (\rl@xa,3.0) rectangle ++(2.6,0.8);
+          \fill[rlink] (\rl@xa,3.0) rectangle ++({2.6*\rl@f},0.8);
+        \else
+          \fill[rlrest] (\rl@xa,3.0) rectangle ++(2.6,0.8);
+        \fi}
+      % the name of the current section
+      \ifx\rl@curname\@empty\else
+        \node[anchor=base east,inner sep=0pt,text=rlink,
+          font=\fontsize{6.5}{8}\selectfont] (rl-sec) at (\rl@x-2.4,2.7)
+          {\rl@curname};
+        \coordinate (rl-west) at (rl-sec.base west);
+      \fi
+    \fi
+    \node[anchor=base east,inner sep=0pt,text=rlgrey,
+      font=\fontsize{6.5}{8}\selectfont] at ([xshift=-5mm]rl-west) {\rl@ref};
+  \end{tikzpicture}}
+
+%% ===========================================================================
+%%  11. Illustration vocabulary (same drawing style as the figure)
+%% ===========================================================================
+\tikzset{
+  rl atom/.style={circle,inner sep=0pt,outer sep=0pt,minimum size=5.4mm,
+    fill=rlcopperlight,draw=rlcopperdark,line width=0.15mm},
+  pics/rl cation/.style={code={
+    \fill[rltealtext] (0,0) circle[radius=2.05mm];
+    \draw[rltealdark,line width=0.2mm] (0,0) circle[radius=2.05mm];
+    \fill[white] (-1.0mm,-0.19mm) rectangle (1.0mm,0.19mm);
+    \fill[white] (-0.19mm,-1.0mm) rectangle (0.19mm,1.0mm);}},
+  pics/rl water/.style={code={
+    \filldraw[fill=rlcoppersoft,draw=rlcopper,line width=0.15mm]
+      (0,0) circle[radius=1.5mm];
+    \filldraw[fill=white,draw=rlmid,line width=0.15mm]
+      (50:1.75mm) circle[radius=0.78mm];
+    \filldraw[fill=white,draw=rlmid,line width=0.15mm]
+      (-55:1.75mm) circle[radius=0.78mm];}},
+  pics/rl co2/.style={code={
+    \filldraw[fill=rlcopper,draw=rlink,line width=0.18mm]
+      (-2.45mm,0) circle[radius=1.4mm];
+    \filldraw[fill=rlcopper,draw=rlink,line width=0.18mm]
+      (2.45mm,0) circle[radius=1.4mm];
+    \filldraw[fill=rlgrey,draw=rlink,line width=0.18mm]
+      (0,0) circle[radius=1.5mm];}},
+  pics/rl co2 bent/.style={code={
+    \filldraw[fill=rlcopper,draw=rlink,line width=0.18mm]
+      (-2.2mm,1.3mm) circle[radius=1.4mm];
+    \filldraw[fill=rlcopper,draw=rlink,line width=0.18mm]
+      (2.2mm,1.3mm) circle[radius=1.4mm];
+    \filldraw[fill=rlgrey,draw=rlink,line width=0.18mm]
+      (0,0) circle[radius=1.5mm];}},
+}
+
+%  \rlinterfaceart: the electrified interface, 58 mm x 62 mm, origin bottom left.
+%  Use inside a tikzpicture with x=1mm,y=1mm.
+\newcommand\rlinterfaceart{%
+  \fill[rltealpale,rounded corners=3mm] (2,8.6) rectangle (56,62);
+  \fill[white,opacity=0.55] (20.5,8.6) rectangle (40.5,36);
+  \fill[white,opacity=0.55] (22,36) rectangle (39,37);
+  % electrode: two staggered rows of atoms
+  \foreach \k in {0,...,10} \node[rl atom] at (2+5.4*\k,2.7) {};
+  \foreach \k in {0,...,9}  \node[rl atom] at (4.7+5.4*\k,7.3) {};
+  \foreach \x in {7.4,29.0,50.6}
+    \fill[rlcopperdark] (\x-0.85,7.12) rectangle (\x+0.85,7.48);
+  % solvent and ions
+  \pic[rotate=20]   at (8.5,50)  {rl water};
+  \pic[rotate=200]  at (15,39.5) {rl water};
+  \pic[rotate=120]  at (9.5,30.5){rl water};
+  \pic[rotate=-40]  at (6.5,18)  {rl water};
+  \pic[rotate=75]   at (30.5,56) {rl water};
+  \pic[rotate=-10]  at (50,53.5) {rl water};
+  \pic[rotate=10]   at (47,43.5) {rl water};
+  \pic[rotate=-30]  at (51,25.5) {rl water};
+  \pic at (20.5,49.5) {rl cation};
+  \pic at (13,23.5)   {rl cation};
+  \pic at (47.5,34)   {rl cation};
+  % the reaction volume
+  \draw[rltealtext,line width=0.5mm,rounded corners=1.6mm,
+    dash pattern=on 1.5mm off 1.0mm] (20.5,0.4) rectangle (40.5,37);
+  \pic[rotate=160] at (25,28.5) {rl water};
+  \pic at (35.5,22)  {rl cation};
+  \pic[rotate=-20] at (30,18.5) {rl co2 bent};
+  % CO2 arriving from solution
+  \pic[rotate=22] at (41.5,56) {rl co2};
+  \draw[rlplum,line width=0.65mm,-{Stealth[length=2.6mm,width=2.4mm]}]
+    (41.8,51.5) .. controls (41.5,41) and (37,32) .. (31.2,26.3);
+}
+
+%% ===========================================================================
+%%  12. Title, section and closing frames
+%% ===========================================================================
+%  \titleframe                         -- uses \title, \subtitle, \author,
+%                                         \institute, \date, \titlegraphic
+%  \sectionframe[icon]{blurb}{body}    -- call right after \section[short]{long}
+\newcommand\rl@trackrules{%
+  \global\let\rl@tracklist\rl@cycle
+  \rl@settrackwidth
+  \pgfmathsetmacro\rl@tw{\trackwidth/1mm}
+  \pgfmathsetmacro\rl@ts{\tracksep/1mm}
+  \@tempcnta=\z@
+  \@for\rl@tmp:=\rl@cycle\do{%
+    \fill[rl\rl@tmp] ({\rlM+\the\@tempcnta*(\rl@tw+\rl@ts)},\rlH-4.5)
+      rectangle ++(\rl@tw,0.5);
+    \advance\@tempcnta\@ne}}
+
+\def\rl@titleart{\rlinterfaceart}
+\newcommand\settitleart[1]{\def\rl@titleart{#1}}
+
+\newcommand\rl@titlecanvas{%
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \useasboundingbox (0,0) rectangle (\rlW,\rlH);
+    \fill[white] (0,0) rectangle (\rlW,\rlH);
+    \rl@trackrules
+    \begin{scope}[shift={(\rlW-\rlM-58,11)}]\rl@titleart\end{scope}
+    \node[anchor=north west,inner sep=0pt,text width=84mm,align=left]
+      (rl-title) at (\rlM,\rlH-17)
+      {\usebeamerfont{title}\usebeamercolor[fg]{title}\raggedright\inserttitle\par
+       \ifx\insertsubtitle\@empty\else\vspace{3.2mm}%
+         {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}\fi};
+    \node[anchor=south west,inner sep=0pt,text width=84mm,align=left]
+      at (\rlM,11)
+      {{\usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor\par}%
+       \vspace{0.8mm}%
+       {\usebeamerfont{institute}\usebeamercolor[fg]{institute}\insertinstitute\par}%
+       \ifx\insertdate\@empty\else\vspace{0.4mm}%
+         {\usebeamerfont{date}\usebeamercolor[fg]{date}\insertdate\par}\fi
+       \ifx\inserttitlegraphic\@empty\else\vspace{3mm}\inserttitlegraphic\par\fi};
+  \end{tikzpicture}}
+
+\newcommand\titleframe{%
+  \begingroup
+  \rl@framereset
+  \setbeamertemplate{background canvas}{\rl@titlecanvas}%
+  \frame[plain,noframenumbering]{\mbox{}}%
+  \endgroup}
+
+%  Fallback so that \titlepage still gives something sensible.
+\setbeamertemplate{title page}{%
+  \vbox{\raggedright
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}%
+    \ifx\insertsubtitle\@empty\else\vskip 3mm
+      {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}\fi
+    \vskip 10mm
+    {\usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor\par}%
+    \vskip 1mm
+    {\usebeamerfont{institute}\usebeamercolor[fg]{institute}\insertinstitute\par}%
+    {\usebeamerfont{date}\usebeamercolor[fg]{date}\insertdate\par}}}
+
+\newcommand\sectionframe[3][\faLayerGroup]{%
+  \begingroup
+  \rl@framereset
+  \frame[tag=]{%
+    \begin{columns}[c,onlytextwidth]
+      \begin{column}{0.62\textwidth}
+        \pill{Part \thesection}\par\vspace{3.4mm}
+        {\usebeamerfont{title}\color{accenttext}\raggedright\secname\par}
+        \ifblank{#2}{}{\vspace{2.6mm}{\color{rlgrey}\raggedright#2\par}}
+        \ifblank{#3}{}{\vspace{6mm}#3}
+      \end{column}
+      \begin{column}{0.32\textwidth}
+        \centering
+        \begin{tikzpicture}
+          \fill[accentpale] (0,0) circle[radius=21mm];
+          \draw[accentlight,line width=0.5mm,
+            dash pattern=on 1.5mm off 1.0mm] (0,0) circle[radius=21mm];
+          \node[text=accent,font=\fontsize{44}{44}\selectfont] at (0,0) {#1};
+        \end{tikzpicture}
+      \end{column}
+    \end{columns}}%
+  \endgroup}
+
+\mode<all>
+\endinput

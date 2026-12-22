@@ -1,9 +1,10 @@
-"""Compile a beamer deck, report layout problems and render every page.
+"""Compile a beamer deck or poster, report problems and render every page.
 
     python check_deck.py talk.tex [--dpi 80]
+    python check_deck.py poster.tex --dpi 40
 
-Runs latexmk (pdfLaTeX), then lists overfull boxes, undefined references
-and missing files from the log, and writes one PNG per page to
+Runs latexmk (pdfLaTeX), then lists overfull boxes, undefined references,
+missing files and poster columns that are too long from the log, and writes one PNG per page to
 <deck>_pages/ (needs pdftoppm from poppler). Look at every page image
 afterwards: the log does not see text that runs into the footer or
 overlapping drawings.
@@ -36,6 +37,11 @@ def main():
     problems += re.findall(r'^(! .*)$', log, re.M)
     problems += re.findall(r"^(LaTeX Warning: File `.*' not found.*)$", log, re.M)
 
+    for what, points in re.findall(r'^Package beamerthemeringelabposter Warning: '
+                                   r'(Column|Rows) too long by ([\d.]+)pt', log, re.M):
+        problems.append(f'{what} too long by {float(points):.0f} pt '
+                        f'({float(points) / 28.45:.1f} cm in the file): shorten the text.')
+
     pdf = folder / f'{stem}.pdf'
     if run.returncode != 0 or not pdf.exists():
         print('Compilation failed. The end of the log:')
@@ -43,7 +49,7 @@ def main():
         sys.exit(1)
 
     print(f'Compiled {pdf.name}.')
-    print('\n'.join(problems) if problems else 'No overfull boxes, undefined references or missing files.')
+    print('\n'.join(problems) if problems else 'No overfull boxes, undefined references, missing files or long columns.')
 
     if shutil.which('pdftoppm'):
         out = folder / f'{stem}_pages'
@@ -52,7 +58,8 @@ def main():
             old.unlink()
         subprocess.run(['pdftoppm', '-png', '-r', str(args.dpi), str(pdf), str(out / 'page')], check=True)
         pages = sorted(out.glob('page-*.png'))
-        print(f'{len(pages)} pages rendered to {out}/. Look at every one.')
+        count = '1 page' if len(pages) == 1 else f'{len(pages)} pages'
+        print(f'{count} rendered to {out}/. Look at every one.')
     else:
         print('pdftoppm not found: open the PDF and look at every page.')
 
